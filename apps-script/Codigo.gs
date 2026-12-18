@@ -82,7 +82,7 @@ const TABELA_MODULO = {
 };
 
 /* Versão do backend (acompanha versao.json) */
-const VERSAO_BACKEND = '3.0.2';
+const VERSAO_BACKEND = '3.0.3';
 
 const CATS = ['Jurídica', 'Fiscal, social e trabalhista', 'Técnica', 'Econômico-financeira', 'Declarações', 'Outros'];
 
@@ -129,6 +129,8 @@ function setup() {
     save_('Usuarios', { nome: 'Master', codigo: novoCodigo_(), ativo: 'true', master: 'true', modulos: MODULOS.join(','), obras: '*' });
   }
   if (!read_('Obras').length) save_('Obras', { codigo: '001', nome: 'Reforma Comercial', status: 'Em andamento' });
+  // corrige códigos de obra gravados como número (ex.: 1 -> 001)
+  read_('Obras').forEach(o => { if (/^\d{1,2}$/.test(String(o.codigo))) save_('Obras', { id: o.id, codigo: String(o.codigo).padStart(3, '0') }); });
   const props = PropertiesService.getScriptProperties();
   let token = props.getProperty('TOKEN');
   if (!token) { token = Utilities.getUuid().replace(/-/g, '').slice(0, 24); props.setProperty('TOKEN', token); }
@@ -350,8 +352,13 @@ function save_(table, row) {
     let v = merged[k] === undefined || merged[k] === null ? '' : String(merged[k]);
     return v.length > 49000 ? v.slice(0, 49000) + '…' : v; // limite de célula
   });
-  if (rowIndex > -1) sh.getRange(rowIndex, 1, 1, h.length).setValues([values]);
-  else { sh.appendRow(values); sh.getRange(sh.getLastRow(), 1, 1, h.length).setNumberFormat('@'); }
+  if (rowIndex > -1) sh.getRange(rowIndex, 1, 1, h.length).setNumberFormat('@').setValues([values]);
+  else {
+    // formata como texto ANTES de gravar (senão "001" vira 1 e datas viram número)
+    const nova = sh.getLastRow() + 1;
+    if (nova > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 50);
+    sh.getRange(nova, 1, 1, h.length).setNumberFormat('@').setValues([values]);
+  }
   return merged;
 }
 function delete_(table, id) {

@@ -1,5 +1,5 @@
 {
-  "versao": "3.0.2",
+  "versao": "3.0.3",
   "data": "2026-12-18",
-  "notas": "Acesso master: opção Definir código (6 números) para cada usuário."
+  "notas": "Correção: códigos como 001 e datas não viram número na planilha."
 }
