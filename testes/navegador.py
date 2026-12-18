@@ -1,0 +1,127 @@
+# Teste no navegador sem tela, com backend simulado (não acessa Apps Script, Drive nem IA).
+# Rode com: python3 testes/navegador.py   (requer: pip install playwright && playwright install chromium)
+import sys, pathlib, tempfile
+from playwright.sync_api import sync_playwright
+
+RAIZ = pathlib.Path(__file__).resolve().parent.parent
+MOCK = r"""
+window.__db={Licitacoes:[],Documentos:[],Checklist:[],Balancos:[],Arquivos:[],Historico:[],Diario:[],
+  Usuarios:[{id:'u1',nome:'Master',codigo:'111111',ativo:'true',master:'true',modulos:'',obras:'*'},
+            {id:'u2',nome:'Engenheiro',codigo:'222222',ativo:'true',master:'false',modulos:'obras',obras:'o1'}],
+  Obras:[{id:'o1',codigo:'001',nome:'Reforma Comercial',status:'Em andamento'},{id:'o2',codigo:'002',nome:'Muro',status:'Planejamento'}],ObraItens:[]};
+const MODS=['diretoria','comercial','engenharia','licitacoes','obras','financeiro','administrativo'];
+const nid=()=>Math.random().toString(36).slice(2,10);
+function sv(t,row){const a=__db[t];if(!row.id)row.id=nid();const i=a.findIndex(x=>x.id===row.id);if(i>-1){a[i]=Object.assign(a[i],row);return a[i]}a.push(row);return row}
+function arq(f,meta){return sv('Arquivos',Object.assign({nome:f.name,mime:f.mime,tamanho:'1200000',enviado_em:new Date().toISOString(),drive_id:'d',url:'u'},meta))}
+function usr(c){const u=__db.Usuarios.find(x=>x.codigo===c);if(!u)throw{m:'Código de usuário não encontrado.'};if(u.ativo!=='true')throw{m:'Usuário desativado.'};
+  const m=u.master==='true';return {u,me:{id:u.id,nome:u.nome,master:m,modulos:m?MODS:u.modulos.split(',').filter(Boolean),obras:(m||u.obras==='*')?'*':u.obras.split(',').filter(Boolean)}}}
+function ler(me,t,r){const po=id=>(me.master||me.modulos.includes('obras'))&&(me.obras==='*'||me.obras.includes(id));
+  if(t==='Usuarios')return me.master; if(t==='Obras')return po(r.id); if(t==='ObraItens')return po(r.obra_id);
+  if(t==='Arquivos')return r.obra_id?po(r.obra_id):me.modulos.includes('licitacoes'); return me.modulos.includes('licitacoes')}
+window.fetch=async(u,o)=>{const b=JSON.parse(o.body);let r={ok:true};await new Promise(z=>setTimeout(z,40));
+ let ctx; try{ctx=usr(b.usuario)}catch(e){return {json:async()=>({ok:false,error:e.m,acesso:true})}}
+ const me=ctx.me, A=b.action;
+ if(A==='getAll'){const d={};Object.keys(__db).forEach(t=>{if(t==='Usuarios'&&!me.master)return;d[t]=JSON.parse(JSON.stringify(__db[t].filter(x=>ler(me,t,x))))});r={ok:true,ia:true,data:d,me}}
+ else if(A==='ping') r={ok:true,ia:true,me};
+ else if(A==='save'){ if(b.table==='Usuarios'){ if(!me.master) return {json:async()=>({ok:false,error:'Sem permissão'})}; if(!b.row.codigo||b.row.codigo==='__novo__') if(!__db.Usuarios.find(x=>x.id===b.row.id)||b.row.codigo==='__novo__') b.row.codigo=String(100000+Math.floor(Math.random()*899999)); }
+   r={ok:true,row:JSON.parse(JSON.stringify(sv(b.table,b.row)))} }
+ else if(A==='saveMany') b.rows.forEach(x=>sv(b.table,x));
+ else if(A==='delete') __db[b.table]=__db[b.table].filter(x=>x.id!==b.id);
+ else if(A==='deleteWhere') __db[b.table]=__db[b.table].filter(x=>String(x[b.field])!==String(b.value));
+ else if(A==='upload') r={ok:true,arquivo:arq(b.file,{tipo:b.tipo,licitacao_id:b.licitacao_id||'',obra_id:b.obra_id||'',obra_item_id:b.obra_item_id||''})};
+ else if(A==='deleteFile') __db.Arquivos=__db.Arquivos.filter(x=>x.id!==b.arquivo_id);
+ else if(A==='getFile') r={ok:true,nome:'x.pdf',mime:'application/pdf',b64:btoa('%PDF-1.4')};
+ else if(A==='lerDocumento'){const a=arq(b.file,{tipo:'Documento'});const cndt=b.file.name.includes('cndt');
+   const m=__db.Documentos.find(d=>d.nome.toLowerCase().includes(cndt?'cndt':'rfb'));
+   r={ok:true,arquivo_id:a.id,dados:{documento_id:m?m.id:'',nome:cndt?'CNDT':'CND conjunta RFB/PGFN',categoria:'Fiscal, social e trabalhista',orgao_emissor:'X',numero:'1',emissao:'2026-12-10',validade:'2027-06-08',sem_validade:false,situacao:'Negativa',titular_confere:true,observacao:''}}}
+ else if(A==='lerEdital'){let id=b.licitacao_id; if(!id) id=sv('Licitacoes',{status:'Triagem',orgao:'(lendo)'}).id;
+   const a=b.file?arq(b.file,{tipo:'Edital',licitacao_id:id}):{id:b.arquivo_id};
+   const l=sv('Licitacoes',{id,edital_arquivo_id:a.id,orgao:'Prefeitura Municipal de Nova Iguaçu',numero:'CP 012/2027',modalidade:'Concorrência',objeto:'Reforma',valor_estimado:'4850000',data_sessao:'2027-01-20',ia_recomendacao:'Participar com ressalvas',ia_parecer:'ok',ia_resumo:'ok',ia_analisado_em:new Date().toISOString()});
+   [['Jurídica','Contrato social','9.2.1'],['Técnica','CAT','9.4.1']].forEach((c,i)=>sv('Checklist',{licitacao_id:id,categoria:c[0],item:c[1],base_legal:c[2],status:'Pendente',origem:'IA',ordem:String(i+1),documento_id:''}));
+   r={ok:true,licitacao:l,itens:2}}
+ else if(A==='chat') r={ok:true,resposta:'Para habilitar falta **CRF**.'};
+ return {json:async()=>r}};
+"""
+
+def main():
+    tmp = pathlib.Path(tempfile.mkdtemp())
+    for n in ('edital.pdf', 'cnd.pdf', 'cndt.pdf'):
+        (tmp / n).write_bytes(b'%PDF-1.4\n%teste\n')
+    erros, falhas = [], []
+    def check(c, msg):
+        print(('  ✔ ' if c else '  ✘ ') + msg)
+        if not c: falhas.append(msg)
+    with sync_playwright() as p:
+        b = p.chromium.launch(); pg = b.new_page(viewport={'width': 420, 'height': 900})
+        pg.on('pageerror', lambda e: erros.append(str(e))); pg.on('dialog', lambda d: d.accept())
+        pg.add_init_script(MOCK)
+        pg.goto((RAIZ / 'index.html').as_uri())
+        def entrar(cod):
+            pg.fill('#lg_url', 'https://script.google.com/macros/u/2/s/X/exec'); pg.fill('#lg_tok', 'T'); pg.fill('#lg_usr', cod)
+            pg.click('button:has-text("Entrar")'); pg.wait_for_timeout(500)
+        entrar('999999')
+        check('não encontrado' in pg.inner_text('body'), 'código inválido é recusado')
+        entrar('111111')
+        check(pg.evaluate('CFG.url') == 'https://script.google.com/macros/s/X/exec', 'remove /u/N/ da URL')
+        check(pg.locator('.tile').count() == 8, 'master vê 7 setores + acesso master')
+        check(pg.locator('text=Baixar backup').count() == 0, 'sem backup JSON')
+        # licitações
+        pg.click('.tile:has-text("Licitações")')
+        pg.click('nav >> text=Documentos'); pg.click('text=Carregar lista padrão'); pg.wait_for_timeout(300)
+        with pg.expect_file_chooser() as fc: pg.click('text=Enviar vários')
+        fc.value.set_files([str(tmp / 'cnd.pdf'), str(tmp / 'cndt.pdf')]); pg.wait_for_timeout(1200)
+        pg.click('#mf button[type=submit]')
+        check(len([d for d in pg.evaluate('__db.Documentos') if d.get('arquivo_id') and d.get('validade')]) == 2, 'envio em lote preenche validade')
+        pg.click('nav >> text=Licitações'); pg.click('text=+ Nova')
+        with pg.expect_file_chooser() as fc: pg.click('text=Enviar o edital (PDF)')
+        fc.value.set_files(str(tmp / 'edital.pdf')); pg.wait_for_timeout(1000)
+        check(pg.evaluate('__db.Licitacoes[0].orgao').startswith('Prefeitura'), 'nova licitação por edital')
+        pg.fill('textarea[id^="dp_"]', 'Parecer completo'); pg.click('.card.ai button:has-text("Enviar")'); pg.wait_for_timeout(300)
+        check(pg.evaluate('__db.Diario[0].autor') == 'Master', 'pedido no Diário com o nome do usuário')
+        for aba in ('Checklist', 'Arquivos', 'Econ.-financeira', 'Histórico', 'Dados'):
+            pg.click('.tabs >> text=' + aba)
+        for nav in ('Painel', 'Índices', 'Claude'):
+            pg.click('nav >> text=' + nav); pg.wait_for_timeout(80)
+        # obras
+        pg.click('header .hbtn'); pg.click('.tile:has-text("Obras")'); pg.wait_for_timeout(100)
+        pg.click('text=OBRA 001 – Reforma Comercial')
+        check(pg.locator('.secoes .sec').count() == 12, 'obra com 12 seções')
+        pg.click('.sec:has-text("Diário de obra")'); pg.click('button:has-text("+ Novo")')
+        pg.fill('#mf [name=titulo]', 'Concretagem da laje')
+        with pg.expect_file_chooser() as fc: pg.click('#mf .drop')
+        fc.value.set_files(str(tmp / 'edital.pdf'))
+        pg.click('#mf button[type=submit]'); pg.wait_for_timeout(800)
+        it = pg.evaluate('__db.ObraItens[0]')
+        check(it['titulo'] == 'Concretagem da laje' and it['secao'] == 'diario' and it['obra_id'] == 'o1', 'registro salvo na seção certa')
+        check(any(a.get('obra_item_id') == it['id'] for a in pg.evaluate('__db.Arquivos')), 'foto anexada ao registro')
+        pg.click('header .hbtn'); pg.click('.sec:has-text("Financeiro")'); pg.click('button:has-text("+ Novo")')
+        pg.fill('#mf [name=titulo]', 'Medição 1'); pg.select_option('#mf [name=tipo]', 'Receita'); pg.fill('#mf [name=valor]', '10.000,00')
+        pg.click('#mf button[type=submit]'); pg.wait_for_timeout(400)
+        check('10.000,00' in pg.inner_text('main').replace('\xa0',' '), 'financeiro da obra soma receitas')
+        # master
+        pg.click('header img'); pg.click('.tile.master')
+        pg.click('button:has-text("+ Novo usuário")'); pg.fill('#mf [name=nome]', 'Comprador'); pg.click('#mf button[type=submit]'); pg.wait_for_timeout(500)
+        novo = [u for u in pg.evaluate('__db.Usuarios') if u['nome'] == 'Comprador'][0]
+        check(len(novo['codigo']) == 6 and novo['codigo'] in pg.inner_text('#modal'), 'novo usuário recebe código de 6 dígitos')
+        pg.click('#modal .x')
+        pg.click('.usr:has-text("Comprador") .swrow:has-text("Licitações") .sw'); pg.wait_for_timeout(300)
+        check('licitacoes' in [u for u in pg.evaluate('__db.Usuarios') if u['nome'] == 'Comprador'][0]['modulos'], 'liga setor para o usuário')
+        pg.click('.usr:has-text("Master") > .row'); pg.wait_for_timeout(100)
+        check(pg.locator('.usr:has-text("você") .swrow:has-text("Usuário ativo") .sw').is_disabled(), 'master não desativa a si mesmo')
+        # usuário restrito
+        pg.click('header button[title="Configurações"]'); pg.click('button:has-text("Sair")'); pg.wait_for_timeout(200)
+        entrar('222222')
+        check(pg.locator('.tile').count() == 1 and pg.locator('.tile:has-text("Obras")').count() == 1, 'usuário restrito vê só Obras')
+        pg.click('.tile:has-text("Obras")')
+        check(pg.locator('text=OBRA 001').count() == 1 and pg.locator('text=OBRA 002').count() == 0, 'vê só a obra liberada')
+        check(pg.locator('text=+ Nova obra').count() == 0, 'não-master não cria obra')
+        pg.evaluate("__db.Usuarios.find(u=>u.codigo==='222222').ativo='false'")
+        pg.click('text=Sincronizar'); pg.wait_for_timeout(500)
+        check(pg.locator('#lg_usr').count() == 1 and 'desativado' in pg.inner_text('body'), 'usuário desativado é desconectado')
+        b.close()
+    check(not erros, 'sem erros de JavaScript' + ('' if not erros else ': ' + '; '.join(erros)))
+    print('\n' + (f'{len(falhas)} falha(s).' if falhas else 'Tudo certo.'))
+    sys.exit(1 if falhas else 0)
+
+if __name__ == '__main__':
+    main()

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ORL Licitações</title>
+<title>Gestão ORL</title>
 <meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon.png" type="image/png">
@@ -137,6 +137,37 @@ a{color:var(--blue)}
 .choice button{text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:14px;cursor:pointer}
 .choice button:hover{border-color:var(--red)}
 .choice b{display:block;font-size:15px;margin-bottom:3px}
+/* Gestão ORL */
+body.semnav{padding-bottom:20px}
+.hbtn{background:none;border:0;padding:4px;margin-left:-6px;cursor:pointer;color:var(--gray);display:grid;place-items:center}
+.hbtn svg{width:24px;height:24px}
+.hello{margin:2px 0 14px}.hello .nm{font-size:21px;font-weight:800}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:10px}
+@media(min-width:760px){.tiles{grid-template-columns:repeat(4,1fr)}}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:3px;min-height:118px;border-top:3px solid var(--red)}
+.tile:hover{box-shadow:0 2px 10px rgba(0,0,0,.07)}
+.tile .ti{width:34px;height:34px;color:var(--red);margin-bottom:4px}.tile .ti svg{width:30px;height:30px}
+.tile .tt{font-weight:800;font-size:16px}.tile .ts{font-size:12.5px;color:var(--mut);line-height:1.3}
+.tile .tr{font-size:12px;margin-top:auto;padding-top:6px;color:var(--gray-2);font-weight:600}
+.tile.master{width:100%;min-height:auto;flex-direction:row;align-items:center;gap:12px;border-top:1px solid var(--line);border-left:4px solid var(--gray)}
+.tile.master .ti{color:var(--gray);margin:0}.tile.master .tt{white-space:nowrap}.tile.master .ts{flex:1}
+.ti.big{width:56px;height:56px;margin:0 auto;color:var(--red)}.ti.big svg{width:56px;height:56px}
+.obra-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+.secoes{display:grid;grid-template-columns:1fr;gap:4px 18px;margin-top:14px}
+@media(min-width:560px){.secoes{grid-template-columns:1fr 1fr}}
+.sec{display:flex;align-items:flex-start;gap:12px;background:none;border:0;border-radius:10px;padding:10px 8px;text-align:left;cursor:pointer;position:relative}
+.sec:hover{background:#f6f6f7}
+.sec .si,.si.big2{width:26px;height:26px;color:var(--gray-2);flex:none;margin-top:2px}.sec .si svg,.si.big2 svg{width:24px;height:24px}
+.sec b{display:block;font-size:17px;color:var(--ink)}.sec small{display:block;color:var(--mut);font-size:13px;margin-top:1px}
+.sec em{position:absolute;right:8px;top:12px;font-style:normal;font-size:12px;font-weight:700;background:var(--red-l);color:var(--red);border-radius:20px;padding:1px 8px}
+.usr{border-bottom:1px solid var(--line);padding:10px 0}.usr:last-child{border-bottom:0}.usr.off>.row{opacity:.55}
+.cod{font-family:ui-monospace,Consolas,monospace;font-size:15px;font-weight:700;background:#f2f2f2;border-radius:6px;padding:4px 8px;cursor:pointer;letter-spacing:1px}
+.usr-ed{background:#fafafa;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}
+.swrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed #e6e6e6;font-size:14px}
+.swrow:last-of-type{border-bottom:0}
+.sw{width:44px;height:26px;border-radius:20px;border:0;background:#cfcfcf;position:relative;cursor:pointer;flex:none;transition:background .15s}
+.sw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sw.on{background:var(--ok)}.sw.on i{left:21px}.sw:disabled{opacity:.45;cursor:not-allowed}
 </style>
 </head>
 <body>
@@ -229,13 +260,14 @@ const CHECK_PADRAO = [
 ];
 
 /* ---------------- versão ---------------- */
-const APP_VERSAO = '2.0.0'; // manter igual em sw.js e versao.json (testes/verificar.js confere)
+const APP_VERSAO = '3.0.0'; // manter igual em sw.js e versao.json (testes/verificar.js confere)
 
 /* ---------------- estado ---------------- */
 const LS = {cfg:'orl_lic_cfg', db:'orl_lic_db'};
+function vazioDB(){ return {Licitacoes:[],Documentos:[],Checklist:[],Balancos:[],Arquivos:[],Historico:[],Diario:[],Usuarios:[],Obras:[],ObraItens:[]}; }
 let CFG = JSON.parse(localStorage.getItem(LS.cfg) || '{}');
-let DB = JSON.parse(localStorage.getItem(LS.db) || 'null') || {Licitacoes:[],Documentos:[],Checklist:[],Balancos:[],Arquivos:[],Historico:[],Diario:[]};
-let UI = {view:'painel', licId:null, licTab:'dados', filtro:'Ativas', busca:'', docCat:'Todas', syncing:false};
+let DB = Object.assign(vazioDB(), JSON.parse(localStorage.getItem(LS.db) || 'null') || {});
+let UI = {mod:'inicio', obraId:null, secao:null, masterEdit:null, view:'painel', licId:null, licTab:'dados', filtro:'Ativas', busca:'', docCat:'Todas', syncing:false};
 
 /* ---------------- utilidades ---------------- */
 const $ = s => document.querySelector(s);
@@ -274,16 +306,20 @@ function docStatus(d, ref){
 async function api(action, payload={}){
   if (!CFG.url || !CFG.token) throw new Error('App não conectado');
   const r = await fetch(CFG.url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
-    body: JSON.stringify(Object.assign({token:CFG.token, action}, payload))});
+    body: JSON.stringify(Object.assign({token:CFG.token, usuario:CFG.usuario, action}, payload))});
   const j = await r.json();
+  if (!j.ok && j.acesso && CFG.usuario && action!=='ping'){ sair(j.error); throw new Error(j.error); }
   if (!j.ok) throw new Error(j.error || 'Erro no servidor');
+  if (j.me){ CFG.me = j.me; localStorage.setItem(LS.cfg, JSON.stringify(CFG)); }
   return j;
 }
 async function sync(silent){
   UI.syncing = true; renderTop();
   try {
     const j = await api('getAll');
-    DB = Object.assign({Licitacoes:[],Documentos:[],Checklist:[],Balancos:[],Arquivos:[],Historico:[],Diario:[]}, j.data);
+    DB = Object.assign(vazioDB(), j.data);
+    if (UI.mod!=='inicio' && UI.mod!=='config' && !(UI.mod==='master' ? ME().master : podeMod(UI.mod))) UI.mod = 'inicio';
+    if (UI.obraId && !obra(UI.obraId)) { UI.obraId = null; UI.secao = null; }
     saveLocal(); CFG.lastSync = new Date().toISOString(); if('ia' in j) CFG.ia = !!j.ia; localStorage.setItem(LS.cfg, JSON.stringify(CFG));
     if(!silent) toast('Sincronizado');
   } catch(e){ toast('Falha ao sincronizar: '+e.message, true); }
@@ -360,20 +396,21 @@ const ICONS = {
 };
 
 function render(){
-  if (!CFG.url || !CFG.token){ $('#app').innerHTML = loginView(); return; }
+  if (!CFG.url || !CFG.token || !CFG.usuario){ $('#app').innerHTML = loginView(); return; }
+  document.body.classList.toggle('semnav', UI.mod!=='licitacoes');
+  if (UI.mod==='inicio') { $('#app').innerHTML = inicioView(); return; }
+  if (UI.mod==='obras') { $('#app').innerHTML = obrasView(); return; }
+  if (UI.mod==='master') { $('#app').innerHTML = masterView(); return; }
+  if (UI.mod==='config') { $('#app').innerHTML = shell(configView(), 'Configurações', 'irInicio()'); return; }
+  if (UI.mod!=='licitacoes') { $('#app').innerHTML = setorView(UI.mod); return; }
   const v = UI.view;
   let body = '';
   if (v==='painel') body = painelView();
   else if (v==='licitacoes') body = UI.licId ? licDetalheView() : licListaView();
   else if (v==='documentos') body = docsView();
   else if (v==='indices') body = indicesView();
-  else if (v==='config') body = configView();
   else if (v==='claude') body = claudeView();
-  $('#app').innerHTML = `
-    <header class="top"><img src="logo.png" alt="ORL Construtora"><h1>Licitações</h1>
-      <button class="sync" onclick="sync()">${UI.syncing?'<span class="spin dk"></span>':'↻'} Sincronizar</button>
-      <button class="sync" style="padding:4px 8px" title="Configurações" onclick="go('config')">⚙</button></header>
-    <main>${body}</main>
+  $('#app').innerHTML = shell(body, 'Licitações', 'irInicio()') + `
     <nav class="bottom">${[['painel','Painel'],['licitacoes','Licitações'],['documentos','Documentos'],['indices','Índices'],['claude','Claude']]
       .map(([k,t])=>`<button class="${v===k?'on':''}" onclick="go('${k}')">${ICONS[k]}${t}</button>`).join('')}</nav>`;
 }
@@ -384,18 +421,25 @@ function go(v){ UI.view = v; UI.licId = null; window.scrollTo(0,0); render(); }
 function loginView(){
   return `<div class="login">
     <div style="text-align:center;margin-bottom:16px"><img src="logo.png" alt="ORL Construtora" style="width:220px;max-width:70%">
-    <h2 style="margin:12px 0 2px">Licitações</h2><div class="muted">Conectar ao backend (Apps Script)</div></div>
-    <div class="f"><label>URL do App da Web (termina em /exec)</label><input id="lg_url" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(CFG.url||'')}"></div>
+    <h2 style="margin:12px 0 2px">Gestão ORL</h2><div class="muted">Conectar ao sistema</div></div>
+    ${UI.loginMsg?`<div class="info" style="background:var(--bad-l);border-color:#f3c2c8">${esc(UI.loginMsg)}</div>`:''}
+    <div class="f"><label>URL do sistema (termina em /exec)</label><input id="lg_url" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(CFG.url||'')}"></div>
     <div class="f"><label>Token</label><input id="lg_tok" type="password" value="${esc(CFG.token||'')}"></div>
-    <button class="btn" style="width:100%" onclick="conectar()">Conectar</button>
-    <p class="muted" style="margin-bottom:0">A URL e o token ficam salvos só neste aparelho.</p></div>`;
+    <div class="f"><label>Código do usuário</label><input id="lg_usr" inputmode="numeric" autocomplete="off" placeholder="6 dígitos" value="${esc(CFG.usuario||'')}"></div>
+    <button class="btn" style="width:100%" onclick="conectar()">Entrar</button>
+    <p class="muted" style="margin-bottom:0">Os dados de acesso ficam salvos só neste aparelho. O código do usuário é fornecido pelo administrador.</p></div>`;
 }
 async function conectar(){
-  const url = $('#lg_url').value.trim(), token = $('#lg_tok').value.trim();
-  if(!url || !token) return toast('Informe URL e token', true);
-  CFG = {url, token};
-  try { const pg = await api('ping'); CFG.ia = !!pg.ia; localStorage.setItem(LS.cfg, JSON.stringify(CFG)); toast('Conectado'); UI.view='painel'; render(); sync(true); }
-  catch(e){ CFG = {}; toast('Não conectou: '+e.message, true); }
+  const url = $('#lg_url').value.trim().replace(/\/u\/\d+\//,'/'), token = $('#lg_tok').value.trim(), usuario = $('#lg_usr').value.trim();
+  if(!url || !token || !usuario) return toast('Informe URL, token e código do usuário', true);
+  CFG = {url, token, usuario};
+  try { const pg = await api('ping'); CFG.ia = !!pg.ia; localStorage.setItem(LS.cfg, JSON.stringify(CFG)); UI.loginMsg=''; toast('Bem-vindo, '+(pg.me?pg.me.nome:'')); UI.mod='inicio'; render(); sync(true); }
+  catch(e){ CFG = {url, token}; UI.loginMsg = e.message; render(); }
+}
+function sair(msg){
+  localStorage.removeItem(LS.db); DB = vazioDB();
+  CFG = {url:CFG.url, token:CFG.token}; localStorage.setItem(LS.cfg, JSON.stringify(CFG));
+  UI.loginMsg = msg||''; UI.mod='inicio'; render();
 }
 
 /* ---------- painel ---------- */
@@ -1033,7 +1077,7 @@ async function enviarPedido(licId){
   const ta = $('#dp_'+k); const texto = (ta && ta.value || '').trim(); if(!texto) return toast('Escreva o pedido', true);
   const alvo = licId || ($('#dlic') ? $('#dlic').value : '');
   const agora = new Date();
-  await save('Diario', {data: agora.toISOString().slice(0,10), licitacao_id: alvo, autor:'Usuário', tipo:'Pedido', texto, ref_id:'', criado_em: agora.toISOString()});
+  await save('Diario', {data: agora.toISOString().slice(0,10), licitacao_id: alvo, autor: ME().nome||'Usuário', tipo:'Pedido', texto, ref_id:'', criado_em: agora.toISOString()});
   toast('Pedido registrado. O Claude responde na rotina da noite.');
 }
 
@@ -1070,16 +1114,13 @@ async function enviarChat(ctx, texto){
 /* ---------- config ---------- */
 function configView(){
   return `<h2>Configurações</h2>
-  <div class="card"><h3>Conexão</h3><dl class="kv"><dt>Backend</dt><dd style="font-size:12px">${esc(CFG.url)}</dd>
+  <div class="card"><h3>Usuário</h3><dl class="kv"><dt>Nome</dt><dd>${esc(ME().nome||'—')}${ME().master?' <span class="badge b-dark">master</span>':''}</dd>
     <dt>Última sincronização</dt><dd>${CFG.lastSync?new Date(CFG.lastSync).toLocaleString('pt-BR'):'—'}</dd></dl>
     <div class="row" style="margin-top:12px"><button class="btn sec" onclick="sync()">Sincronizar agora</button>
-    <button class="btn danger" onclick="if(confirm('Desconectar este aparelho?')){localStorage.removeItem('${LS.cfg}');localStorage.removeItem('${LS.db}');CFG={};DB={Licitacoes:[],Documentos:[],Checklist:[],Balancos:[],Arquivos:[],Historico:[],Diario:[]};render()}">Desconectar</button></div></div>
-  <div class="card"><h3>Exportar</h3><p class="muted">Os dados ficam na planilha Google do backend. Aqui você baixa uma cópia em JSON.</p>
-    <button class="btn sec" onclick="exportJSON()">Baixar backup (JSON)</button></div>
-  <div class="card"><h3>Sobre</h3><p class="muted" style="margin:0">ORL Licitações · versão ${APP_VERSAO} · ORL Construtora LTDA ME. Checklist com base nos arts. 62 a 70 da Lei 14.133/2021 — confira sempre o edital, que prevalece.</p></div>`;
+    <button class="btn danger" onclick="if(confirm('Sair deste aparelho? Será preciso digitar o código de novo.'))sair()">Sair</button></div></div>
+  <div class="card"><h3>Sobre</h3><p class="muted" style="margin:0">Gestão ORL · versão ${APP_VERSAO} · ORL Construtora LTDA ME.</p></div>`;
 }
 function download(name, content, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([content],{type})); a.download = name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000); }
-function exportJSON(){ download(`orl-licitacoes-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(DB,null,2), 'application/json'); }
 function exportICS(id){
   const l = lic(id); const ev = [];
   const add = (d, h, t) => { if(!d) return; const dt = d.replace(/-/g,''); const hh = h ? h.replace(':','')+'00' : '';
@@ -1090,6 +1131,272 @@ function exportICS(id){
   add(l.data_esclarecimento,'', 'Limite esclarecimento'); add(l.data_visita,'', 'Visita técnica');
   if(!ev.length) return toast('Cadastre ao menos uma data', true);
   download(`licitacao-${(l.numero||id).replace(/\W/g,'-')}.ics`, ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//ORL//Licitacoes//PT',...ev,'END:VCALENDAR'].join('\r\n'), 'text/calendar');
+}
+
+/* =========================================================
+   GESTÃO ORL — início, setores, obras e acesso master
+   ========================================================= */
+const SETORES = [
+  {k:'diretoria',      t:'Diretoria',      s:'Gestão estratégica',            i:'diretoria'},
+  {k:'comercial',      t:'Comercial',      s:'Clientes e vendas',             i:'comercial'},
+  {k:'engenharia',     t:'Engenharia',     s:'Suporte técnico',               i:'engenharia'},
+  {k:'licitacoes',     t:'Licitações',     s:'Editais e certames',            i:'licitacoes'},
+  {k:'obras',          t:'Obras',          s:'Gestão individual de cada obra', i:'obras'},
+  {k:'financeiro',     t:'Financeiro',     s:'Controle financeiro geral',     i:'financeiro'},
+  {k:'administrativo', t:'Administrativo', s:'RH, compras e documentação',    i:'administrativo'}
+];
+const ST_OBRA = ['Planejamento','Em andamento','Paralisada','Concluída','Arquivada'];
+const SECOES = [
+  {k:'documentos',    t:'Documentos',      s:'Contratos e arquivos',  i:'pasta',    tipoL:'Tipo', tipos:['Contrato','Aditivo','Ordem de serviço','Alvará / licença','Correspondência','Outro']},
+  {k:'projetos',      t:'Projetos',        s:'Projetos executivos',   i:'compasso', tipoL:'Disciplina', tipos:['Arquitetônico','Estrutural','Fundações','Elétrico','Hidrossanitário','Incêndio','Climatização','Outro'], status:['Em elaboração','Em revisão','Aprovado','Liberado para obra']},
+  {k:'orcamentos',    t:'Orçamentos',      s:'Custos e composições',  i:'calc',     valor:true, tipoL:'Tipo', tipos:['Orçamento','Composição','Cotação','Aditivo'], status:['Rascunho','Enviado','Aprovado','Reprovado']},
+  {k:'quantitativos', t:'Quantitativos',   s:'Levantamentos',         i:'regua',    qtd:true, tipoL:'Disciplina', tipos:['Civil','Estrutura','Elétrica','Hidráulica','Acabamentos','Outro']},
+  {k:'arts',          t:'ARTs',            s:'Responsabilidade técnica', i:'artdoc', tipoL:'Atividade', tipos:['Execução','Projeto','Fiscalização','Laudo / parecer'], status:['A emitir','Emitida','Paga','Baixada']},
+  {k:'cronograma',    t:'Cronograma',      s:'Prazos e etapas',       i:'cal',      dataL:'Prazo', status:['Não iniciada','Em andamento','Concluída','Atrasada']},
+  {k:'materiais',     t:'Materiais',       s:'Compras e insumos',     i:'cubo',     valor:true, qtd:true, status:['Solicitado','Cotando','Comprado','Entregue']},
+  {k:'equipe',        t:'Equipe',          s:'Mão de obra',           i:'pessoas',  tituloL:'Nome / função', tipoL:'Vínculo', tipos:['Própria','Terceirizada','Empreiteiro'], status:['Ativo','Desmobilizado']},
+  {k:'medicoes',      t:'Medições',        s:'Serviços executados',   i:'prancheta', valor:true, status:['Em elaboração','Enviada','Aprovada','Paga']},
+  {k:'diario',        t:'Diário de obra',  s:'Fotos e ocorrências',   i:'camera',   tituloL:'Resumo do dia', tipoL:'Clima', tipos:['Ensolarado','Nublado','Chuvoso','Impraticável'], fotos:true},
+  {k:'financeiro',    t:'Financeiro',      s:'Custos e pagamentos',   i:'carteira', valor:true, tipoL:'Lançamento', tipos:['Despesa','Receita'], status:['A pagar','Pago','A receber','Recebido']},
+  {k:'qualidade',     t:'Qualidade e SST', s:'Inspeções e segurança', i:'escudo',   tipoL:'Tipo', tipos:['Inspeção de qualidade','DDS','Inspeção de segurança','Não conformidade','Acidente / incidente','Treinamento'], status:['Aberto','Em tratamento','Encerrado']}
+];
+const SVG = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const IC = {
+  diretoria: SVG('<path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/>'),
+  comercial: SVG('<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>'),
+  engenharia: SVG('<path d="M2 20h20"/><path d="M4 20v-6a8 8 0 0 1 16 0v6"/><path d="M12 6V3M9 6.5 8 4M15 6.5 16 4"/>'),
+  licitacoes: SVG('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>'),
+  obras: SVG('<path d="M2 20h20M4 20V10l8-6 8 6v10"/><path d="M10 20v-5h4v5"/>'),
+  financeiro: SVG('<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/>'),
+  administrativo: SVG('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/>'),
+  master: SVG('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="10" r="2.5"/><path d="M8.5 16a4 4 0 0 1 7 0"/>'),
+  pasta: SVG('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
+  compasso: SVG('<circle cx="12" cy="5" r="2"/><path d="M11 7 5 21M13 7l6 14M7.5 15h9"/>'),
+  calc: SVG('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M8 15h2M12 15h2M16 11v4"/>'),
+  regua: SVG('<path d="M3 17 17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'),
+  artdoc: SVG('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/>'),
+  cal: SVG('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M12 14h2M16 14h0M8 17h2"/>'),
+  cubo: SVG('<path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/>'),
+  pessoas: SVG('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5a5 5 0 0 1 6 5.5"/>'),
+  prancheta: SVG('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 13l2 2 4-4"/>'),
+  camera: SVG('<path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/>'),
+  carteira: SVG('<path d="M3 7a2 2 0 0 1 2-2h13v4"/><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M16 13.5h2"/>'),
+  escudo: SVG('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>'),
+  voltar: SVG('<path d="M15 18l-6-6 6-6"/>'),
+  casa: SVG('<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>')
+};
+const ME = () => CFG.me || {};
+const podeMod = k => !!(ME().master || (ME().modulos||[]).includes(k));
+const obra = id => DB.Obras.find(o=>o.id===id);
+const obraNome = o => o ? `OBRA ${o.codigo||''} – ${o.nome||''}` : '';
+const secao = k => SECOES.find(s=>s.k===k);
+
+/* ---------- casca (cabeçalho) ---------- */
+function shell(body, titulo, voltar){
+  return `<header class="top">
+    ${voltar?`<button class="hbtn" title="Voltar" onclick="${voltar}">${IC.voltar}</button>`:''}
+    <img src="logo.png" alt="ORL Construtora" onclick="irInicio()" style="cursor:pointer">
+    <h1>${esc(titulo||'Gestão')}</h1>
+    <button class="sync" onclick="sync()">${UI.syncing?'<span class="spin dk"></span>':'↻'} Sincronizar</button>
+    <button class="sync" style="padding:4px 8px" title="Configurações" onclick="irMod('config')">⚙</button></header>
+  <main>${body}</main>`;
+}
+function irInicio(){ UI.mod='inicio'; UI.obraId=null; UI.secao=null; UI.licId=null; window.scrollTo(0,0); render(); }
+function irMod(m){
+  if (m!=='inicio' && m!=='config' && m!=='master' && !podeMod(m)) return toast('Sem acesso a este setor.', true);
+  if (m==='master' && !ME().master) return toast('Acesso restrito ao master.', true);
+  UI.mod = m; UI.obraId=null; UI.secao=null; if(m==='licitacoes'){ UI.view='painel'; UI.licId=null; }
+  window.scrollTo(0,0); render();
+}
+
+/* ---------- início ---------- */
+function inicioView(){
+  const setores = SETORES.filter(s=>podeMod(s.k));
+  const resumo = k => {
+    if (k==='licitacoes'){ const a = DB.Licitacoes.filter(l=>ATIVOS.includes(l.status)).length; const v = DB.Documentos.filter(d=>['b-bad','b-warn'].includes(docStatus(d).c)).length;
+      return `${a} em andamento${v?` · <span style="color:var(--bad)">${v} doc. a renovar</span>`:''}`; }
+    if (k==='obras'){ const n = DB.Obras.filter(o=>o.status!=='Arquivada').length; return `${n} obra(s)`; }
+    return '';
+  };
+  return shell(`
+    <div class="hello"><div class="muted">Olá,</div><div class="nm">${esc(ME().nome||'')}</div></div>
+    ${setores.length ? `<div class="tiles">${setores.map(s=>`<button class="tile" onclick="irMod('${s.k}')">
+      <span class="ti">${IC[s.i]}</span><span class="tt">${s.t}</span><span class="ts">${s.s}</span>${resumo(s.k)?`<span class="tr">${resumo(s.k)}</span>`:''}</button>`).join('')}</div>`
+      : '<div class="card empty">Nenhum setor liberado para o seu usuário. Fale com o administrador.</div>'}
+    ${ME().master ? `<button class="tile master" onclick="irMod('master')"><span class="ti">${IC.master}</span><span class="tt">Acesso master</span><span class="ts">Usuários, códigos, setores e obras liberados</span></button>` : ''}`, 'Gestão');
+}
+
+/* ---------- setores ainda em construção ---------- */
+function setorView(k){
+  const s = SETORES.find(x=>x.k===k);
+  return shell(`<div class="card" style="text-align:center;padding:28px 16px">
+    <div class="ti big">${IC[s.i]}</div><h2 style="margin:10px 0 4px">${s.t}</h2><div class="muted">${s.s}</div>
+    <p style="margin:18px 0 0">Setor em construção. Vamos definir juntos o que entra aqui.</p></div>`, s.t, 'irInicio()');
+}
+
+/* ---------- obras ---------- */
+function obrasView(){
+  if (UI.obraId && UI.secao) return secaoView();
+  if (UI.obraId) return obraView();
+  const os = [...DB.Obras].sort((a,b)=>String(a.codigo).localeCompare(String(b.codigo),'pt',{numeric:true}));
+  const ativas = os.filter(o=>o.status!=='Arquivada'), arq = os.filter(o=>o.status==='Arquivada');
+  const card = o => `<div class="it" onclick="abrirObra('${o.id}')"><div class="main"><div class="t">${esc(obraNome(o))}</div>
+    <div class="s">${[o.cliente,o.cidade_uf].filter(Boolean).map(esc).join(' · ')||'&nbsp;'}</div></div>
+    <span class="badge ${o.status==='Em andamento'?'b-blue':o.status==='Concluída'?'b-ok':o.status==='Paralisada'?'b-warn':'b-gray'}">${esc(o.status||'—')}</span></div>`;
+  return shell(`<div class="row"><h2 class="sp">Obras</h2>${ME().master?`<button class="btn" onclick="formObra()">+ Nova obra</button>`:''}</div>
+    <div class="card">${ativas.length?`<div class="list">${ativas.map(card).join('')}</div>`:'<div class="empty">Nenhuma obra liberada para você.</div>'}</div>
+    ${arq.length?`<details class="card"><summary class="muted" style="cursor:pointer">Arquivadas (${arq.length})</summary><div class="list">${arq.map(card).join('')}</div></details>`:''}`, 'Obras', 'irInicio()');
+}
+function abrirObra(id){ UI.mod='obras'; UI.obraId=id; UI.secao=null; window.scrollTo(0,0); render(); }
+function obraView(){
+  const o = obra(UI.obraId); if(!o){ UI.obraId=null; return obrasView(); }
+  const its = DB.ObraItens.filter(i=>i.obra_id===o.id);
+  return shell(`<div class="obra-card">
+    <div class="row"><div class="sp" style="font-size:18px;font-weight:700">${esc(obraNome(o))}</div>
+      ${ME().master?`<button class="btn sec sm" onclick="formObra('${o.id}')">Editar</button>`:''}</div>
+    <div class="muted" style="margin-top:2px">${[o.cliente, o.endereco, o.cidade_uf].filter(Boolean).map(esc).join(' · ')}</div>
+    <div class="row" style="margin-top:6px;gap:6px"><span class="badge b-blue">${esc(o.status||'—')}</span>
+      ${o.inicio?`<span class="badge b-gray">início ${fmtD(o.inicio)}</span>`:''}${o.termino_previsto?`<span class="badge b-gray">término ${fmtD(o.termino_previsto)}</span>`:''}
+      ${o.valor_contrato?`<span class="badge b-gray">${brl(o.valor_contrato)}</span>`:''}</div>
+    <div class="secoes">${SECOES.map(sc=>{ const n = its.filter(i=>i.secao===sc.k).length; return `<button class="sec" onclick="UI.secao='${sc.k}';window.scrollTo(0,0);render()">
+      <span class="si">${IC[sc.i]}</span><span><b>${sc.t}</b><small>${sc.s}</small></span>${n?`<em>${n}</em>`:''}</button>`; }).join('')}</div></div>`,
+    'Obras', 'UI.obraId=null;render()');
+}
+function secaoView(){
+  const o = obra(UI.obraId), sc = secao(UI.secao);
+  const its = DB.ObraItens.filter(i=>i.obra_id===o.id && i.secao===sc.k).sort((a,b)=>String(b.data||b.criado_em).localeCompare(String(a.data||a.criado_em)));
+  let tot = '';
+  if (sc.valor){
+    if (sc.k==='financeiro'){ const r = its.filter(i=>i.tipo==='Receita').reduce((s,i)=>s+(num(i.valor)||0),0), d = its.filter(i=>i.tipo!=='Receita').reduce((s,i)=>s+(num(i.valor)||0),0);
+      tot = `<div class="grid kpis" style="margin-bottom:12px"><div class="kpi" style="border-left-color:var(--ok)"><div class="v" style="font-size:17px">${brl(r)}</div><div class="l">Receitas</div></div>
+        <div class="kpi"><div class="v" style="font-size:17px">${brl(d)}</div><div class="l">Despesas</div></div>
+        <div class="kpi" style="border-left-color:var(--gray)"><div class="v" style="font-size:17px">${brl(r-d)}</div><div class="l">Saldo</div></div></div>`; }
+    else { const t = its.reduce((s,i)=>s+(num(i.valor)||0),0); tot = `<p class="muted" style="margin-top:0">Total: <b>${brl(t)}</b></p>`; }
+  }
+  const nArq = id => DB.Arquivos.filter(a=>a.obra_item_id===id).length;
+  return shell(`<div class="muted" style="font-size:13px">${esc(obraNome(o))}</div>
+    <div class="row" style="margin:2px 0 10px"><span class="si big2">${IC[sc.i]}</span><h2 class="sp" style="margin:0">${sc.t}</h2><button class="btn" onclick="formItem()">+ Novo</button></div>
+    ${tot}
+    <div class="card">${its.length?`<div class="list">${its.map(i=>`<div class="it" onclick="formItem('${i.id}')"><div class="main">
+      <div class="t">${esc(i.titulo||'(sem título)')}</div>
+      <div class="s">${[i.data?fmtD(i.data):'', i.tipo, i.responsavel, sc.qtd&&i.quantidade?`${dec(i.quantidade,2)} ${esc(i.unidade||'')}`:''].filter(Boolean).join(' · ')}</div>
+      ${i.descricao?`<div class="s">${esc(String(i.descricao).slice(0,140))}</div>`:''}</div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${i.status?`<span class="badge b-gray">${esc(i.status)}</span>`:''}
+      ${sc.valor&&i.valor?`<b style="font-size:14px;${i.tipo==='Receita'?'color:var(--ok)':''}">${brl(i.valor)}</b>`:''}${nArq(i.id)?`<span class="muted" style="font-size:12px">📎 ${nArq(i.id)}</span>`:''}</div></div>`).join('')}</div>`
+      : `<div class="empty">Nenhum registro em ${sc.t}.</div>`}</div>`, 'Obras', 'UI.secao=null;render()');
+}
+function formItem(id){
+  const sc = secao(UI.secao); const obraId = UI.obraId;
+  const i = id ? DB.ObraItens.find(x=>x.id===id) : {data: new Date().toISOString().slice(0,10), status: sc.status?sc.status[0]:'', tipo: sc.tipos?sc.tipos[0]:''};
+  const arqs = id ? DB.Arquivos.filter(a=>a.obra_item_id===id) : [];
+  let pendentes = [];
+  modal(`${sc.t} · ${id?'editar':'novo registro'}`, `
+    ${inp('titulo', sc.tituloL||'Título', i.titulo)}
+    <div class="fg">${inp('data', sc.dataL||'Data', i.data, 'date')}
+      ${sc.tipos?sel('tipo', sc.tipoL||'Tipo', i.tipo, sc.tipos):''}
+      ${sc.status?sel('status','Situação', i.status, sc.status):''}
+      ${sc.valor?inp('valor','Valor (R$)', i.valor?dec(i.valor):'', 'text','0,00'):''}
+      ${sc.qtd?inp('quantidade','Quantidade', i.quantidade?dec(i.quantidade,2):'')+inp('unidade','Unidade', i.unidade,'text','m², m³, un…'):''}
+      ${inp('responsavel','Responsável', i.responsavel)}</div>
+    ${txt('descricao', sc.k==='diario'?'Ocorrências, serviços do dia, efetivo':'Descrição / observações', i.descricao)}
+    <fieldset class="fs"><legend>${sc.fotos?'Fotos e arquivos':'Arquivos'}</legend>
+      <div id="itArqs">${arqs.map(a=>`<div class="file"><span class="n">${esc(a.nome)}</span><button type="button" class="btn sec sm" onclick="openArquivo('${a.id}')">abrir</button>
+        <button type="button" class="x" style="font-size:18px" onclick="if(confirm('Excluir arquivo?')){DB.Arquivos=DB.Arquivos.filter(x=>x.id!=='${a.id}');this.parentElement.remove();api('deleteFile',{arquivo_id:'${a.id}'}).catch(e=>toast(e.message,true))}">×</button></div>`).join('')}</div>
+      <div class="drop" onclick="itAnexar()" style="margin-top:6px">📎 ${sc.fotos?'Adicionar fotos (câmera ou galeria)':'Adicionar arquivos'}</div>
+      <div id="itPend" class="muted" style="font-size:13px;margin-top:6px"></div></fieldset>
+    ${i.criado_por?`<p class="muted" style="font-size:12px">Registrado por ${esc(i.criado_por)}</p>`:''}`,
+  async fd => {
+    if (sc.valor) { const n = num(fd.valor); fd.valor = n===null?'':String(n); }
+    if (sc.qtd) { const n = num(fd.quantidade); fd.quantidade = n===null?'':String(n); }
+    fd.obra_id = obraId; fd.secao = sc.k; if (id) fd.id = id;
+    const r = await save('ObraItens', fd);
+    for (let k=0;k<pendentes.length;k++){
+      showBusy(`Enviando ${k+1} de ${pendentes.length}<br><b>${esc(pendentes[k].name)}</b>`);
+      try { const file = await fileToB64(pendentes[k]); const j = await api('upload', {file, tipo:'Obra', obra_id:obraId, obra_item_id:r.id, secao:sc.t}); DB.Arquivos.push(j.arquivo); }
+      catch(e){ toast(e.message, true); }
+    }
+    hideBusy(); saveLocal(); render();
+  },
+  id ? `<button type="button" class="btn danger sm" onclick="if(confirm('Excluir este registro?')){closeModal();del('ObraItens','${id}')}">Excluir</button>` : '');
+  window.itAnexar = async () => {
+    const fs = await pickFile(sc.fotos ? 'image/*' : '', true); if(!fs.length) return;
+    pendentes = pendentes.concat(fs);
+    $('#itPend').textContent = `${pendentes.length} arquivo(s) para enviar ao salvar: ` + pendentes.map(f=>f.name).join(', ');
+  };
+}
+function formObra(id){
+  const o = id ? obra(id) : {status:'Planejamento', codigo: String(DB.Obras.length+1).padStart(3,'0')};
+  modal(id?'Editar obra':'Nova obra', `
+    <div class="fg">${inp('codigo','Código', o.codigo,'text','001')}${inp('nome','Nome da obra', o.nome,'text','Reforma Comercial')}</div>
+    <div class="fg">${inp('cliente','Cliente / contratante', o.cliente)}${inp('responsavel','Responsável técnico', o.responsavel)}</div>
+    <div class="fg">${inp('endereco','Endereço', o.endereco)}${inp('cidade_uf','Cidade/UF', o.cidade_uf)}</div>
+    <div class="fg">${sel('status','Situação', o.status, ST_OBRA)}${inp('inicio','Início', o.inicio,'date')}${inp('termino_previsto','Término previsto', o.termino_previsto,'date')}
+      ${inp('valor_contrato','Valor do contrato (R$)', o.valor_contrato?dec(o.valor_contrato):'')}</div>
+    ${txt('obs','Observações', o.obs)}`,
+  async fd => { const n = num(fd.valor_contrato); fd.valor_contrato = n===null?'':String(n); if(id) fd.id = id; await save('Obras', fd); },
+  id ? `<button type="button" class="btn danger sm" onclick="if(confirm('Excluir esta obra? (só é possível se não tiver registros)')){closeModal();del('Obras','${id}')}">Excluir</button>` : '');
+}
+
+/* ---------- acesso master ---------- */
+function masterView(){
+  const us = [...DB.Usuarios].sort((a,b)=>(b.master==='true')-(a.master==='true') || String(a.nome).localeCompare(String(b.nome)));
+  const sw = (on, js, dis) => `<button type="button" class="sw ${on?'on':''}" ${dis?'disabled':''} onclick="${js}"><i></i></button>`;
+  const obras = [...DB.Obras].sort((a,b)=>String(a.codigo).localeCompare(String(b.codigo),'pt',{numeric:true}));
+  const linha = u => {
+    const eu = u.id===ME().id, mst = u.master==='true', ativo = u.ativo==='true';
+    const mods = lista(u.modulos), obs = String(u.obras||'').trim()==='*' ? '*' : lista(u.obras);
+    const aberto = UI.masterEdit===u.id;
+    return `<div class="usr ${ativo?'':'off'}">
+      <div class="row" onclick="UI.masterEdit=${aberto?'null':`'${u.id}'`};render()" style="cursor:pointer">
+        <div class="sp"><b>${esc(u.nome)}</b> ${mst?'<span class="badge b-dark">master</span>':''} ${ativo?'':'<span class="badge b-bad">desativado</span>'} ${eu?'<span class="badge b-gray">você</span>':''}
+          <div class="muted" style="font-size:12px">${mst?'acesso total':`${mods.length} setor(es) · ${obs==='*'?'todas as obras':obs.length+' obra(s)'}`}${u.ultimo_acesso?` · último acesso ${new Date(u.ultimo_acesso).toLocaleDateString('pt-BR')}`:''}</div></div>
+        <code class="cod" onclick="event.stopPropagation();navigator.clipboard.writeText('${esc(u.codigo)}').then(()=>toast('Código copiado'))" title="Copiar">${esc(u.codigo||'…')}</code>
+        <span class="muted">${aberto?'▴':'▾'}</span></div>
+      ${aberto?`<div class="usr-ed">
+        <div class="swrow"><span>Usuário ativo</span>${sw(ativo, `mUser('${u.id}',{ativo:'${ativo?'false':'true'}'})`, eu)}</div>
+        <div class="swrow"><span>Master (acesso total e a esta tela)</span>${sw(mst, `mUser('${u.id}',{master:'${mst?'false':'true'}'})`, eu)}</div>
+        ${mst?'':`<div class="ckcat">Setores</div>${SETORES.map(s=>`<div class="swrow"><span>${s.t}</span>${sw(mods.includes(s.k), `mToggle('${u.id}','modulos','${s.k}')`)}</div>`).join('')}
+        <div class="ckcat">Obras</div>
+        <div class="swrow"><span><b>Todas as obras</b> (inclui as novas)</span>${sw(obs==='*', `mUser('${u.id}',{obras:'${obs==='*'?'':'*'}'})`)}</div>
+        ${obs==='*'?'':obras.map(o=>`<div class="swrow"><span>${esc(obraNome(o))}</span>${sw(obs.includes(o.id), `mToggle('${u.id}','obras','${o.id}')`)}</div>`).join('')}
+        ${!mods.includes('obras')?'<p class="muted" style="font-size:12px;margin:4px 0 0">As obras só aparecem se o setor Obras estiver ligado.</p>':''}`}
+        <div class="row" style="margin-top:12px"><button class="btn sec sm" onclick="mRenomear('${u.id}')">Renomear</button>
+          <button class="btn sec sm" onclick="if(confirm('Gerar um novo código? O código atual deixa de funcionar.'))mNovoCodigo('${u.id}')">Gerar novo código</button>
+          ${eu?'':`<button class="btn danger sm" onclick="if(confirm('Excluir ${esc(u.nome)}?')){UI.masterEdit=null;del('Usuarios','${u.id}')}">Excluir</button>`}</div></div>`:''}</div>`;
+  };
+  return shell(`<div class="row"><h2 class="sp">Acesso master</h2><button class="btn" onclick="mNovo()">+ Novo usuário</button></div>
+    <p class="muted" style="margin-top:0">Cada pessoa entra no app com a URL, o token e o <b>código de usuário</b> dela. Toque no usuário para ligar ou desligar setores e obras. As mudanças valem na próxima sincronização do aparelho.</p>
+    <div class="card">${us.map(linha).join('')}</div>
+    <div class="row" style="margin-top:6px"><h2 class="sp" style="font-size:17px">Obras</h2><button class="btn sec" onclick="formObra()">+ Nova obra</button></div>
+    <div class="card">${obras.length?`<div class="list">${obras.map(o=>`<div class="it" onclick="formObra('${o.id}')"><div class="main"><div class="t">${esc(obraNome(o))}</div><div class="s">${esc(o.cliente||'')}</div></div><span class="badge b-gray">${esc(o.status||'')}</span></div>`).join('')}</div>`:'<div class="empty">Nenhuma obra.</div>'}</div>`,
+    'Master', 'irInicio()');
+}
+function lista(v){ return String(v||'').split(',').map(x=>x.trim()).filter(Boolean); }
+async function mSalvar(row){
+  try { const j = await api('save', {table:'Usuarios', row}); const k = DB.Usuarios.findIndex(x=>x.id===j.row.id);
+    if(k>-1) DB.Usuarios[k] = j.row; else DB.Usuarios.push(j.row); saveLocal(); render(); return j.row; }
+  catch(e){ toast(e.message, true); }
+}
+function mUser(id, patch){ const u = DB.Usuarios.find(x=>x.id===id); Object.assign(u, patch); render(); mSalvar(Object.assign({id}, patch)); }
+function mToggle(id, campo, val){
+  const u = DB.Usuarios.find(x=>x.id===id); const l = lista(u[campo]);
+  const nv = l.includes(val) ? l.filter(x=>x!==val) : l.concat(val);
+  mUser(id, {[campo]: nv.join(',')});
+}
+async function mNovoCodigo(id){ const r = await mSalvar({id, codigo:'__novo__'}); if(r) mostrarCodigo(r); }
+function mRenomear(id){ const u = DB.Usuarios.find(x=>x.id===id); const n = prompt('Nome do usuário', u.nome); if(n && n.trim()) mUser(id, {nome:n.trim()}); }
+function mNovo(){
+  modal('Novo usuário', `${inp('nome','Nome de quem vai usar','', 'text','ex.: Engenheiro da obra 001')}
+    <p class="muted" style="margin:0">O código de 6 dígitos é gerado automaticamente. Depois, toque no usuário para liberar setores e obras.</p>`,
+  async fd => { if(!fd.nome) return toast('Informe o nome', true);
+    const r = await mSalvar({nome: fd.nome, ativo:'true', master:'false', modulos:'', obras:''}); if(r){ UI.masterEdit = r.id; render(); mostrarCodigo(r); } });
+}
+function mostrarCodigo(u){
+  $('#modal').innerHTML = `<div class="modal" onclick="if(event.target===this)closeModal()"><div class="box" style="text-align:center">
+    <div class="hd"><h3>Código de ${esc(u.nome)}</h3><button class="x" onclick="closeModal()">×</button></div>
+    <div style="font-size:38px;font-weight:800;letter-spacing:6px;margin:10px 0">${esc(u.codigo)}</div>
+    <p class="muted">Envie para a pessoa junto com o endereço do app, a URL e o token. Ela digita esse código na tela de conexão.</p>
+    <button class="btn" onclick="navigator.clipboard.writeText('${esc(u.codigo)}').then(()=>toast('Copiado'))">Copiar código</button></div></div>`;
 }
 
 /* ---------- atualização automática ---------- */
@@ -1109,7 +1416,7 @@ async function checarVersao(){
 
 /* ---------- start ---------- */
 render();
-if (CFG.url && CFG.token) sync(true);
+if (CFG.url && CFG.token && CFG.usuario) sync(true);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 if (location.protocol.startsWith('http')) { checarVersao(); document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) checarVersao(); }); }
 </script>

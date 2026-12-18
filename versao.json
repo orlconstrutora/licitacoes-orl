@@ -1,5 +1,5 @@
 {
-  "versao": "2.0.0",
+  "versao": "3.0.0",
   "data": "2026-12-18",
-  "notas": "IA via Gemini no Apps Script; Diário com o Claude; logo nova."
+  "notas": "Gestão ORL: tela inicial por setores, Obras (12 seções), acesso master com código de usuário."
 }

@@ -1,6 +1,6 @@
-// ORL Licitações — service worker
+// Gestão ORL — service worker
 // VERSÃO: manter igual a APP_VERSAO (index.html) e versao.json
-const VERSAO = '2.0.0';
+const VERSAO = '3.0.0';
 const CACHE = 'orl-lic-' + VERSAO;
 const ASSETS = ['./', './index.html', './manifest.json', './logo.png', './favicon.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))); self.skipWaiting(); });
