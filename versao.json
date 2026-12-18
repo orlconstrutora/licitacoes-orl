@@ -1,5 +1,5 @@
 {
-  "versao": "3.1.0",
+  "versao": "3.1.1",
   "data": "2026-12-18",
-  "notas": "Permissão só ver por setor; Medições com contrato, recebido e a receber; extratos PDF (financeiro e medições) e diário de obra em PDF; sincronização mais rápida e automática."
+  "notas": "Caixas de descrição/observações crescem conforme o texto (sem precisar arrastar)."
 }
