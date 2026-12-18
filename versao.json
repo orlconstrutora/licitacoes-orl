@@ -1,5 +1,5 @@
 {
-  "versao": "3.0.0",
+  "versao": "3.0.1",
   "data": "2026-12-18",
-  "notas": "Gestão ORL: tela inicial por setores, Obras (12 seções), acesso master com código de usuário."
+  "notas": "Publicação automática atualizada (Node 24 nas actions); backend informa a versão no ping."
 }

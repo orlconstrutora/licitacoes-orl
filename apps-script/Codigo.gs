@@ -81,6 +81,9 @@ const TABELA_MODULO = {
   Historico: 'licitacoes', Diario: 'licitacoes', Obras: 'obras', ObraItens: 'obras', Usuarios: 'master', Arquivos: '*'
 };
 
+/* Versão do backend (acompanha versao.json) */
+const VERSAO_BACKEND = '3.0.1';
+
 const CATS = ['Jurídica', 'Fiscal, social e trabalhista', 'Técnica', 'Econômico-financeira', 'Declarações', 'Outros'];
 
 /* ================================================================== */
@@ -161,7 +164,7 @@ function testarGemini() {
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (!checkToken_(p.token)) return json_({ ok: false, error: 'Token inválido' });
-  if (p.action === 'ping') return json_({ ok: true, app: 'Gestão ORL', ia: !!apiKey_() });
+  if (p.action === 'ping') return json_({ ok: true, app: 'Gestão ORL', versao: VERSAO_BACKEND, ia: !!apiKey_() });
   return json_({ ok: false, error: 'Use POST' });
 }
 
@@ -176,7 +179,7 @@ function doPost(e) {
     switch (b.action) {
       case 'ping':
         locked_(() => save_('Usuarios', { id: u.id, ultimo_acesso: new Date().toISOString() }));
-        return json_({ ok: true, app: 'Gestão ORL', ia: !!apiKey_(), me: me_(u) });
+        return json_({ ok: true, app: 'Gestão ORL', versao: VERSAO_BACKEND, ia: !!apiKey_(), me: me_(u) });
       case 'getAll':      return json_({ ok: true, data: getAll_(u), ia: !!apiKey_(), me: me_(u) });
       case 'save':        return json_({ ok: true, row: locked_(() => salvarComPermissao_(u, b.table, b.row)) });
       case 'saveMany':    return json_({ ok: true, rows: locked_(() => (b.rows || []).map(r => salvarComPermissao_(u, b.table, r))) });

@@ -1,6 +1,9 @@
 # Publica o backend (apps-script/) no Google Apps Script sempre que ele mudar.
 # Mantém a MESMA implantação (a URL /exec não muda).
-# Segredos: CLASPRC_JSON, SCRIPT_ID, DEPLOYMENT_ID (Settings > Secrets and variables > Actions)
+# Segredos necessários (Settings > Secrets and variables > Actions):
+#   CLASPRC_JSON  - conteúdo do arquivo .clasprc.json gerado por "clasp login" (conta orlconstrutora)
+#   SCRIPT_ID     - ID do script (Apps Script > Configurações do projeto)
+#   DEPLOYMENT_ID - ID da implantação do App da Web (Implantar > Gerenciar implantações)
 name: Publicar Apps Script
 
 on:
@@ -15,10 +18,10 @@ jobs:
   publicar:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 22
       - name: Testes
         run: node testes/verificar.js
       - name: Conferir segredos
