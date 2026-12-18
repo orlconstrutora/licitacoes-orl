@@ -266,7 +266,7 @@ const CHECK_PADRAO = [
 ];
 
 /* ---------------- versão ---------------- */
-const APP_VERSAO = '3.2.1'; // manter igual em sw.js e versao.json (testes/verificar.js confere)
+const APP_VERSAO = '3.2.2'; // manter igual em sw.js e versao.json (testes/verificar.js confere)
 
 /* ---------------- estado ---------------- */
 const LS = {cfg:'orl_lic_cfg', db:'orl_lic_db'};
@@ -1176,7 +1176,9 @@ function configView(){
     <dt>Última sincronização</dt><dd>${CFG.lastSync?new Date(CFG.lastSync).toLocaleString('pt-BR'):'—'}</dd></dl>
     <div class="row" style="margin-top:12px"><button class="btn sec" onclick="sync()">Sincronizar agora</button>
     <button class="btn danger" onclick="if(confirm('Sair deste aparelho? Será preciso digitar o código de novo.'))sair()">Sair</button></div></div>
-  <div class="card"><h3>Sobre</h3><p class="muted" style="margin:0">Gestão ORL · versão ${APP_VERSAO} · ORL Construtora LTDA ME.</p></div>`;
+  <div class="card"><h3>Sobre</h3><p class="muted" style="margin:0 0 10px">Gestão ORL · versão ${APP_VERSAO} · ORL Construtora LTDA ME.</p>
+    <button class="btn sec" onclick="sessionStorage.removeItem('orl_upd');atualizarApp()">↻ Atualizar app agora</button>
+    <p class="muted" style="margin:8px 0 0;font-size:12px">O app se atualiza sozinho. Use o botão se uma mudança recém-publicada ainda não apareceu.</p></div>`;
 }
 function download(name, content, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([content],{type})); a.download = name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000); }
 function exportICS(id){
@@ -1677,19 +1679,27 @@ function resumoMed(o, its){
 }
 
 /* ---------- atualização automática ---------- */
+async function atualizarApp(v){
+  toast('Atualizando o app' + (v?` para a versão ${v}`:'') + '…');
+  try {
+    const regs = navigator.serviceWorker ? await navigator.serviceWorker.getRegistrations() : [];
+    await Promise.all(regs.map(r=>r.update().catch(()=>{})));
+    if ('caches' in window){ const ks = await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k))); }
+  } catch(e){}
+  // endereço novo = o navegador é obrigado a buscar a página nova (não usa cópia guardada)
+  location.replace(location.pathname + '?v=' + encodeURIComponent(v || Date.now()));
+}
 async function checarVersao(){
   try {
     const r = await fetch('versao.json?t='+Date.now(), {cache:'no-store'}); if(!r.ok) return;
     const v = (await r.json()).versao;
     if (v && v !== APP_VERSAO && sessionStorage.getItem('orl_upd') !== v){
       sessionStorage.setItem('orl_upd', v);
-      const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
-      if (reg) await reg.update().catch(()=>{});
-      if ('caches' in window){ const ks = await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k))); }
-      location.reload();
+      atualizarApp(v);
     }
   } catch(e){}
 }
+if (/[?&]v=/.test(location.search)) history.replaceState(null, '', location.pathname); // limpa o ?v= do endereço
 
 /* ---------- start ---------- */
 render();
@@ -1703,6 +1713,7 @@ function autoSync(){
 }
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) autoSync(); });
 setInterval(autoSync, 60000);
+setInterval(()=>{ if (!document.hidden && location.protocol.startsWith('http')) checarVersao(); }, 180000);
 if (location.protocol.startsWith('http')) { checarVersao(); document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) checarVersao(); }); }
 </script>
 </body>

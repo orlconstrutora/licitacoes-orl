@@ -43,7 +43,7 @@ App de gestão da ORL Construtora. A tela inicial mostra os setores (Diretoria, 
 - Documentos: lista padrão, upload (único e em lote) com leitura de validade pela IA, versões dos arquivos, alertas.
 - Índices: LG, LC, SG, PL, leitura do balanço pela IA, verificação "atende / não atende" por edital.
 - Diário com o Claude (pedidos e respostas) e Pergunta rápida (Gemini).
-- Atualização automática por versão; alerta diário por e-mail (`alertaDiario`).
+- Atualização automática por versão (checa ao abrir, ao voltar para o app e a cada 3 min; recarrega por endereço novo `?v=` e o service worker busca sempre com `cache:'no-cache'`), botão "Atualizar app agora" em Configurações; alerta diário por e-mail (`alertaDiario`).
 
 ## Regras
 1. **Repositório público:** nada de dados pessoais, nomes de pessoas, CPF, endereços, fotos, tokens, chaves, URL `/exec` ou ID da planilha no código. Dados sensíveis ficam só na planilha ou no Drive.
