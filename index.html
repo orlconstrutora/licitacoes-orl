@@ -266,7 +266,7 @@ const CHECK_PADRAO = [
 ];
 
 /* ---------------- versão ---------------- */
-const APP_VERSAO = '3.2.2'; // manter igual em sw.js e versao.json (testes/verificar.js confere)
+const APP_VERSAO = '3.2.3'; // manter igual em sw.js e versao.json (testes/verificar.js confere)
 
 /* ---------------- estado ---------------- */
 const LS = {cfg:'orl_lic_cfg', db:'orl_lic_db'};
@@ -1249,7 +1249,8 @@ const ME = () => CFG.me || {};
 const podeMod = k => !!(ME().master || (ME().modulos||[]).includes(k));
 const podeEditar = k => !!(ME().master || (podeMod(k) && !(ME().leitura||[]).includes(k)));
 const obra = id => DB.Obras.find(o=>o.id===id);
-const obraNome = o => o ? `OBRA ${o.codigo||''} – ${o.nome||''}` : '';
+const codObra = c => /^\d{1,2}$/.test(String(c||'')) ? String(c).padStart(3,'0') : (c||'');
+const obraNome = o => o ? `OBRA ${codObra(o.codigo)} – ${o.nome||''}` : '';
 const secao = k => SECOES.find(s=>s.k===k);
 
 /* ---------- casca (cabeçalho) ---------- */
@@ -1318,7 +1319,10 @@ function obraView(){
     <div class="muted" style="margin-top:2px">${[o.cliente, o.endereco, o.cidade_uf].filter(Boolean).map(esc).join(' · ')}</div>
     <div class="row" style="margin-top:6px;gap:6px"><span class="badge b-blue">${esc(o.status||'—')}</span>
       ${o.inicio?`<span class="badge b-gray">início ${fmtD(o.inicio)}</span>`:''}${o.termino_previsto?`<span class="badge b-gray">término ${fmtD(o.termino_previsto)}</span>`:''}
-      ${o.valor_contrato?`<span class="badge b-gray">${brl(o.valor_contrato)}</span>`:''}</div>
+      ${(()=>{ const R = resumoMed(o, DB.ObraItens.filter(i=>i.obra_id===o.id && i.secao==='medicoes')); const ad = R.somaOrc + R.somaAd;
+        if (!R.base && !ad) return '';
+        if (!ad) return `<span class="badge b-gray">contrato ${brl(R.base)}</span>`;
+        return `<span class="badge b-gray">contrato ${brl(R.base)}</span><span class="badge b-blue">aditivos + ${brl(ad)}</span><span class="badge b-dark">total ${brl(R.contrato)}</span>`; })()}</div>
     <div class="secoes">${SECOES.map(sc=>{ const n = its.filter(i=>i.secao===sc.k).length; return `<button class="sec" onclick="UI.secao='${sc.k}';window.scrollTo(0,0);render()">
       <span class="si">${IC[sc.i]}</span><span><b>${sc.t}</b><small>${sc.s}</small></span>${n?`<em>${n}</em>`:''}</button>`; }).join('')}</div></div>`,
     'Obras', 'UI.obraId=null;render()');
