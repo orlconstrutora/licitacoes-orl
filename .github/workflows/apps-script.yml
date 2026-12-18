@@ -1,0 +1,44 @@
+# Publica o backend (apps-script/) no Google Apps Script sempre que ele mudar.
+# Mantém a MESMA implantação (a URL /exec não muda).
+# Segredos: CLASPRC_JSON, SCRIPT_ID, DEPLOYMENT_ID (Settings > Secrets and variables > Actions)
+name: Publicar Apps Script
+
+on:
+  push:
+    branches: [main]
+    paths: ['apps-script/**']
+  workflow_dispatch:
+
+concurrency: apps-script
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Testes
+        run: node testes/verificar.js
+      - name: Conferir segredos
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+          DEPLOYMENT_ID: ${{ secrets.DEPLOYMENT_ID }}
+        run: |
+          for v in CLASPRC_JSON SCRIPT_ID DEPLOYMENT_ID; do
+            if [ -z "${!v}" ]; then echo "Falta o segredo $v (veja o LEIAME)"; exit 1; fi
+          done
+      - name: Enviar código e atualizar a implantação
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+          DEPLOYMENT_ID: ${{ secrets.DEPLOYMENT_ID }}
+        run: |
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+          printf '{"scriptId":"%s","rootDir":"apps-script"}' "$SCRIPT_ID" > .clasp.json
+          VERSAO=$(node -p "require('./versao.json').versao")
+          npx --yes @google/clasp@2.4.2 push --force
+          npx --yes @google/clasp@2.4.2 deploy --deploymentId "$DEPLOYMENT_ID" --description "v$VERSAO (automático)"
+          rm -f ~/.clasprc.json
