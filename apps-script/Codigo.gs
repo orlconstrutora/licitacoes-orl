@@ -64,11 +64,11 @@ const SCHEMA = {
     'drive_id', 'url', 'tamanho', 'enviado_em', 'atualizado_em'
   ],
   // Acesso: cada pessoa tem um código; modulos = lista separada por vírgula; obras = ids separados por vírgula ou *
-  Usuarios: ['id', 'nome', 'codigo', 'ativo', 'master', 'modulos', 'obras', 'ultimo_acesso', 'criado_em', 'atualizado_em'],
+  Usuarios: ['id', 'nome', 'codigo', 'ativo', 'master', 'modulos', 'leitura', 'obras', 'ultimo_acesso', 'criado_em', 'atualizado_em'],
   Obras: ['id', 'codigo', 'nome', 'cliente', 'endereco', 'cidade_uf', 'status', 'inicio', 'termino_previsto',
     'valor_contrato', 'responsavel', 'obs', 'criado_em', 'atualizado_em'],
   ObraItens: ['id', 'obra_id', 'secao', 'titulo', 'data', 'tipo', 'valor', 'quantidade', 'unidade', 'status',
-    'responsavel', 'descricao', 'criado_por', 'criado_em', 'atualizado_em'],
+    'responsavel', 'descricao', 'valor_recebido', 'data_recebimento', 'criado_por', 'criado_em', 'atualizado_em'],
   Historico: ['id', 'licitacao_id', 'data', 'evento', 'atualizado_em'],
   // Diario: pedidos do usuário e respostas do Claude. O Claude só ACRESCENTA linhas (autor = Claude).
   Diario: ['id', 'data', 'licitacao_id', 'autor', 'tipo', 'texto', 'ref_id', 'criado_em', 'atualizado_em']
@@ -82,7 +82,7 @@ const TABELA_MODULO = {
 };
 
 /* Versão do backend (acompanha versao.json) */
-const VERSAO_BACKEND = '3.0.3';
+const VERSAO_BACKEND = '3.1.0';
 
 const CATS = ['Jurídica', 'Fiscal, social e trabalhista', 'Técnica', 'Econômico-financeira', 'Declarações', 'Outros'];
 
@@ -96,6 +96,7 @@ function ss_() {
   if (__ss) return __ss;
   const props = PropertiesService.getScriptProperties();
   const id = props.getProperty('SHEET_ID');
+  try { const a = SpreadsheetApp.getActiveSpreadsheet(); if (a && id && a.getId() === id) return (__ss = a); } catch (e) {} // caminho rápido
   if (id) { try { return (__ss = SpreadsheetApp.openById(id)); } catch (e) {} }
   const ativa = SpreadsheetApp.getActiveSpreadsheet();
   if (!ativa) throw new Error('Abra o Apps Script pela planilha (Extensões > Apps Script) e rode setup().');
@@ -178,6 +179,7 @@ function doPost(e) {
   try {
     const u = usuario_(b.usuario);
     const exigeLic = () => { if (!pode_(u, 'licitacoes')) throw new Error('Sem acesso ao setor Licitações.'); };
+    const exigeLicEd = () => { exigeLic(); if (!podeEditarMod_(u, 'licitacoes')) throw new Error('Seu acesso a Licitações é somente leitura.'); };
     switch (b.action) {
       case 'ping':
         locked_(() => save_('Usuarios', { id: u.id, ultimo_acesso: new Date().toISOString() }));
@@ -188,16 +190,16 @@ function doPost(e) {
       case 'delete':      return json_({ ok: true, deleted: locked_(() => excluirComPermissao_(u, b.table, b.id)) });
       case 'deleteWhere':
         if (['Checklist', 'Historico'].indexOf(b.table) === -1 || b.field !== 'licitacao_id') throw new Error('Operação não permitida.');
-        exigeLic();
+        exigeLicEd();
         return json_({ ok: true, deleted: locked_(() => deleteWhere_(b.table, b.field, b.value)) });
 
       case 'upload':      return json_(Object.assign({ ok: true }, upload_(u, b)));
       case 'getFile':     return json_(Object.assign({ ok: true }, getFile_(b.arquivo_id, u)));
       case 'deleteFile':  return json_({ ok: true, deleted: deleteFile_(b.arquivo_id, u) });
 
-      case 'lerDocumento': exigeLic(); return json_(Object.assign({ ok: true }, lerDocumento_(b)));
-      case 'lerBalanco':   exigeLic(); return json_(Object.assign({ ok: true }, lerBalanco_(b)));
-      case 'lerEdital':    exigeLic(); return json_(Object.assign({ ok: true }, lerEdital_(b)));
+      case 'lerDocumento': exigeLicEd(); return json_(Object.assign({ ok: true }, lerDocumento_(b)));
+      case 'lerBalanco':   exigeLicEd(); return json_(Object.assign({ ok: true }, lerBalanco_(b)));
+      case 'lerEdital':    exigeLicEd(); return json_(Object.assign({ ok: true }, lerEdital_(b)));
       case 'chat':         exigeLic(); return json_({ ok: true, resposta: chat_(b) });
       default:             return json_({ ok: false, error: 'Ação desconhecida: ' + b.action });
     }
@@ -231,9 +233,11 @@ function usuario_(codigo) {
   u.isMaster = String(u.master) === 'true';
   u.mods = u.isMaster ? MODULOS.slice() : lista_(u.modulos).filter(m => MODULOS.indexOf(m) > -1);
   u.obrasLib = (u.isMaster || String(u.obras).trim() === '*') ? '*' : lista_(u.obras);
+  u.leit = u.isMaster ? [] : lista_(u.leitura).filter(m => MODULOS.indexOf(m) > -1);
   return u;
 }
-function me_(u) { return { id: u.id, nome: u.nome, master: u.isMaster, modulos: u.mods, obras: u.obrasLib }; }
+function me_(u) { return { id: u.id, nome: u.nome, master: u.isMaster, modulos: u.mods, leitura: u.leit, obras: u.obrasLib }; }
+function podeEditarMod_(u, mod) { return pode_(u, mod) && (u.isMaster || u.leit.indexOf(mod) === -1); }
 function pode_(u, mod) { return u.isMaster || u.mods.indexOf(mod) > -1; }
 function podeObra_(u, obraId) { return pode_(u, 'obras') && (u.obrasLib === '*' || u.obrasLib.indexOf(String(obraId)) > -1); }
 
@@ -246,7 +250,9 @@ function podeLer_(u, table, row) {
 }
 function podeEscrever_(u, table, row) {
   if (table === 'Usuarios' || table === 'Obras') return u.isMaster;
-  return podeLer_(u, table, row);
+  if (!podeLer_(u, table, row)) return false;
+  const mod = table === 'Arquivos' ? (row.obra_id ? 'obras' : 'licitacoes') : TABELA_MODULO[table];
+  return podeEditarMod_(u, mod); // "só ver" bloqueia qualquer gravação
 }
 
 function getAll_(u) {
@@ -305,9 +311,11 @@ function checkToken_(t) {
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
+const __sheets = {}, __memo = {};
 function sheet_(table) {
   if (!SCHEMA[table]) throw new Error('Tabela inválida: ' + table);
-  const sh = ss_().getSheetByName(table);
+  if (__sheets[table]) return __sheets[table];
+  const sh = __sheets[table] = ss_().getSheetByName(table);
   if (!sh) throw new Error('Aba não encontrada: ' + table + ' (rode setup())');
   return sh;
 }
@@ -316,21 +324,36 @@ function cell_(v) {
   if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd');
   return v === null || v === undefined ? '' : v;
 }
+/** Lê a aba inteira numa só chamada (cabeçalho + dados) e guarda na memória desta execução. */
 function read_(table) {
-  const sh = sheet_(table);
-  const last = sh.getLastRow();
-  if (last < 2) return [];
+  if (!__memo[table]) {
+    const sh = sheet_(table);
+    const vals = sh.getDataRange().getValues();
+    const h = (vals.shift() || []).map(String);
+    __memo[table] = vals.filter(r => r[0] !== '' && r[0] !== null)
+      .map(r => { const o = {}; h.forEach((k, i) => { if (k) o[k] = cell_(r[i]); }); return o; });
+  }
+  return __memo[table].map(r => Object.assign({}, r));
+}
+function invalida_(table) { delete __memo[table]; }
+
+/** Garante que a aba tem todas as colunas do SCHEMA (acrescenta as novas no fim, sem rodar setup). */
+function garanteColunas_(sh, table) {
   const h = headers_(sh);
-  return sh.getRange(2, 1, last - 1, h.length).getValues()
-    .filter(r => r[0] !== '' && r[0] !== null)
-    .map(r => { const o = {}; h.forEach((k, i) => o[k] = cell_(r[i])); return o; });
+  const falta = SCHEMA[table].filter(c => h.indexOf(c) === -1);
+  if (!falta.length) return h;
+  sh.getRange(1, h.length + 1, 1, falta.length).setValues([falta])
+    .setFontWeight('bold').setBackground('#2b2b2b').setFontColor('#ffffff');
+  sh.getRange(1, h.length + 1, sh.getMaxRows(), falta.length).setNumberFormat('@');
+  return h.concat(falta);
 }
 function newId_() { return Utilities.getUuid().slice(0, 8) + Date.now().toString(36); }
 
 function save_(table, row) {
   if (!row) throw new Error('Linha vazia');
   const sh = sheet_(table);
-  const h = headers_(sh);
+  const h = garanteColunas_(sh, table);
+  invalida_(table);
   const now = new Date().toISOString();
   if (!row.id) row.id = newId_();
   if (h.indexOf('atualizado_em') > -1) row.atualizado_em = now;
@@ -362,6 +385,7 @@ function save_(table, row) {
   return merged;
 }
 function delete_(table, id) {
+  invalida_(table);
   const sh = sheet_(table);
   const last = sh.getLastRow();
   if (last < 2) return 0;
@@ -372,6 +396,7 @@ function delete_(table, id) {
   return 1;
 }
 function deleteWhere_(table, field, value) {
+  invalida_(table);
   const sh = sheet_(table);
   const h = headers_(sh);
   const col = h.indexOf(field);
@@ -434,7 +459,7 @@ function salvarArquivo_(f, meta) {
 }
 
 function upload_(u, b) {
-  if (b.obra_id ? !podeObra_(u, b.obra_id) : !pode_(u, 'licitacoes')) throw new Error('Sem permissão para enviar arquivos aqui.');
+  if (!podeEscrever_(u, 'Arquivos', { obra_id: b.obra_id || '' }) || (b.obra_id && !podeObra_(u, b.obra_id))) throw new Error('Sem permissão para enviar arquivos aqui.');
   const arq = salvarArquivo_(b.file, b);
   return { arquivo: arq };
 }

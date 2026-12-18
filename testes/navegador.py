@@ -1,20 +1,21 @@
 # Teste no navegador sem tela, com backend simulado (não acessa Apps Script, Drive nem IA).
 # Rode com: python3 testes/navegador.py   (requer: pip install playwright && playwright install chromium)
-import sys, pathlib, tempfile
+import sys, os, pathlib, tempfile
 from playwright.sync_api import sync_playwright
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 MOCK = r"""
 window.__db={Licitacoes:[],Documentos:[],Checklist:[],Balancos:[],Arquivos:[],Historico:[],Diario:[],
   Usuarios:[{id:'u1',nome:'Master',codigo:'111111',ativo:'true',master:'true',modulos:'',obras:'*'},
-            {id:'u2',nome:'Engenheiro',codigo:'222222',ativo:'true',master:'false',modulos:'obras',obras:'o1'}],
+            {id:'u2',nome:'Engenheiro',codigo:'222222',ativo:'true',master:'false',modulos:'obras',obras:'o1'},
+            {id:'u3',nome:'Visitante',codigo:'333333',ativo:'true',master:'false',modulos:'obras,licitacoes',leitura:'obras,licitacoes',obras:'*'}],
   Obras:[{id:'o1',codigo:'001',nome:'Reforma Comercial',status:'Em andamento'},{id:'o2',codigo:'002',nome:'Muro',status:'Planejamento'}],ObraItens:[]};
 const MODS=['diretoria','comercial','engenharia','licitacoes','obras','financeiro','administrativo'];
 const nid=()=>Math.random().toString(36).slice(2,10);
 function sv(t,row){const a=__db[t];if(!row.id)row.id=nid();const i=a.findIndex(x=>x.id===row.id);if(i>-1){a[i]=Object.assign(a[i],row);return a[i]}a.push(row);return row}
 function arq(f,meta){return sv('Arquivos',Object.assign({nome:f.name,mime:f.mime,tamanho:'1200000',enviado_em:new Date().toISOString(),drive_id:'d',url:'u'},meta))}
 function usr(c){const u=__db.Usuarios.find(x=>x.codigo===c);if(!u)throw{m:'Código de usuário não encontrado.'};if(u.ativo!=='true')throw{m:'Usuário desativado.'};
-  const m=u.master==='true';return {u,me:{id:u.id,nome:u.nome,master:m,modulos:m?MODS:u.modulos.split(',').filter(Boolean),obras:(m||u.obras==='*')?'*':u.obras.split(',').filter(Boolean)}}}
+  const m=u.master==='true';return {u,me:{id:u.id,nome:u.nome,master:m,modulos:m?MODS:u.modulos.split(',').filter(Boolean),leitura:m?[]:String(u.leitura||'').split(',').filter(Boolean),obras:(m||u.obras==='*')?'*':u.obras.split(',').filter(Boolean)}}}
 function ler(me,t,r){const po=id=>(me.master||me.modulos.includes('obras'))&&(me.obras==='*'||me.obras.includes(id));
   if(t==='Usuarios')return me.master; if(t==='Obras')return po(r.id); if(t==='ObraItens')return po(r.obra_id);
   if(t==='Arquivos')return r.obra_id?po(r.obra_id):me.modulos.includes('licitacoes'); return me.modulos.includes('licitacoes')}
@@ -23,6 +24,7 @@ window.fetch=async(u,o)=>{const b=JSON.parse(o.body);let r={ok:true};await new P
  const me=ctx.me, A=b.action;
  if(A==='getAll'){const d={};Object.keys(__db).forEach(t=>{if(t==='Usuarios'&&!me.master)return;d[t]=JSON.parse(JSON.stringify(__db[t].filter(x=>ler(me,t,x))))});r={ok:true,ia:true,data:d,me}}
  else if(A==='ping') r={ok:true,ia:true,me};
+ else if(['save','saveMany','delete','upload','deleteFile'].includes(A) && me.leitura.length && (me.leitura.includes(['Obras','ObraItens'].includes(b.table)||b.obra_id?'obras':'licitacoes'))) r={ok:false,error:'Seu acesso é somente leitura.'};
  else if(A==='save'){ if(b.table==='Usuarios'){ if(!me.master) return {json:async()=>({ok:false,error:'Sem permissão'})}; if(b.row.codigo!==undefined&&b.row.codigo!=='__novo__'&&b.row.codigo!==''&&!/^\d{6}$/.test(b.row.codigo)) return {json:async()=>({ok:false,error:'O código precisa ter exatamente 6 números.'})}; if(!b.row.codigo||b.row.codigo==='__novo__') if(!__db.Usuarios.find(x=>x.id===b.row.id)||b.row.codigo==='__novo__') b.row.codigo=String(100000+Math.floor(Math.random()*899999)); }
    r={ok:true,row:JSON.parse(JSON.stringify(sv(b.table,b.row)))} }
  else if(A==='saveMany') b.rows.forEach(x=>sv(b.table,x));
@@ -30,7 +32,7 @@ window.fetch=async(u,o)=>{const b=JSON.parse(o.body);let r={ok:true};await new P
  else if(A==='deleteWhere') __db[b.table]=__db[b.table].filter(x=>String(x[b.field])!==String(b.value));
  else if(A==='upload') r={ok:true,arquivo:arq(b.file,{tipo:b.tipo,licitacao_id:b.licitacao_id||'',obra_id:b.obra_id||'',obra_item_id:b.obra_item_id||''})};
  else if(A==='deleteFile') __db.Arquivos=__db.Arquivos.filter(x=>x.id!==b.arquivo_id);
- else if(A==='getFile') r={ok:true,nome:'x.pdf',mime:'application/pdf',b64:btoa('%PDF-1.4')};
+ else if(A==='getFile'){ const a=__db.Arquivos.find(x=>x.id===b.arquivo_id)||{}; r=/^image/.test(a.mime||'')?{ok:true,nome:a.nome,mime:'image/png',b64:'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAIAAABxZ0isAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANBwEBmPF0LwAAAABJRU5ErkJggg=='}:{ok:true,nome:'x.pdf',mime:'application/pdf',b64:btoa('%PDF-1.4')}; }
  else if(A==='lerDocumento'){const a=arq(b.file,{tipo:'Documento'});const cndt=b.file.name.includes('cndt');
    const m=__db.Documentos.find(d=>d.nome.toLowerCase().includes(cndt?'cndt':'rfb'));
    r={ok:true,arquivo_id:a.id,dados:{documento_id:m?m.id:'',nome:cndt?'CNDT':'CND conjunta RFB/PGFN',categoria:'Fiscal, social e trabalhista',orgao_emissor:'X',numero:'1',emissao:'2026-12-10',validade:'2027-06-08',sem_validade:false,situacao:'Negativa',titular_confere:true,observacao:''}}}
@@ -47,6 +49,8 @@ def main():
     tmp = pathlib.Path(tempfile.mkdtemp())
     for n in ('edital.pdf', 'cnd.pdf', 'cndt.pdf'):
         (tmp / n).write_bytes(b'%PDF-1.4\n%teste\n')
+    import base64
+    (tmp / 'foto.png').write_bytes(base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAIAAABxZ0isAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANBwEBmPF0LwAAAABJRU5ErkJggg=='))
     erros, falhas = [], []
     def check(c, msg):
         print(('  ✔ ' if c else '  ✘ ') + msg)
@@ -55,6 +59,17 @@ def main():
         b = p.chromium.launch(); pg = b.new_page(viewport={'width': 420, 'height': 900})
         pg.on('pageerror', lambda e: erros.append(str(e))); pg.on('dialog', lambda d: d.accept())
         pg.add_init_script(MOCK)
+        deps = pathlib.Path(os.environ.get('PDF_DEPS', '/tmp/pdfdeps/node_modules'))
+        def cdn(route):
+            u = route.request.url
+            f = deps / ('jspdf/dist/jspdf.umd.min.js' if 'autotable' not in u else 'jspdf-autotable/dist/jspdf.plugin.autotable.min.js')
+            route.fulfill(path=str(f), content_type='application/javascript') if f.exists() else route.abort()
+        pg.route('**/cdnjs.cloudflare.com/**', cdn); pg.route('**/cdn.jsdelivr.net/**', cdn)
+        def baixa(acao):
+            with pg.expect_download(timeout=20000) as dl:
+                acao()
+            d = dl.value; caminho = tmp / d.suggested_filename; d.save_as(str(caminho))
+            return d.suggested_filename, caminho.read_bytes()
         pg.goto((RAIZ / 'index.html').as_uri())
         def entrar(cod):
             pg.fill('#lg_url', 'https://script.google.com/macros/u/2/s/X/exec'); pg.fill('#lg_tok', 'T'); pg.fill('#lg_usr', cod)
@@ -89,7 +104,7 @@ def main():
         pg.click('.sec:has-text("Diário de obra")'); pg.click('button:has-text("+ Novo")')
         pg.fill('#mf [name=titulo]', 'Concretagem da laje')
         with pg.expect_file_chooser() as fc: pg.click('#mf .drop')
-        fc.value.set_files(str(tmp / 'edital.pdf'))
+        fc.value.set_files(str(tmp / 'foto.png'))
         pg.click('#mf button[type=submit]'); pg.wait_for_timeout(800)
         it = pg.evaluate('__db.ObraItens[0]')
         check(it['titulo'] == 'Concretagem da laje' and it['secao'] == 'diario' and it['obra_id'] == 'o1', 'registro salvo na seção certa')
@@ -98,6 +113,27 @@ def main():
         pg.fill('#mf [name=titulo]', 'Medição 1'); pg.select_option('#mf [name=tipo]', 'Receita'); pg.fill('#mf [name=valor]', '10.000,00')
         pg.click('#mf button[type=submit]'); pg.wait_for_timeout(400)
         check('10.000,00' in pg.inner_text('main').replace('\xa0',' '), 'financeiro da obra soma receitas')
+        nome, dados = baixa(lambda: (pg.click('button:has-text("Extrato PDF")'), pg.click('#mf button[type=submit]')))
+        check(dados[:4] == b'%PDF' and 'Extrato financeiro' in nome, 'gera extrato financeiro em PDF')
+        # medições
+        pg.click('header .hbtn'); pg.click('.sec:has-text("Medições")'); pg.click('button:has-text("+ Novo")')
+        pg.fill('#mf [name=titulo]', 'Medição 01'); pg.fill('#mf [name=valor]', '40.000,00')
+        pg.select_option('#mf [name=status]', 'Paga parcialmente'); pg.fill('#mf [name=valor_recebido]', '30.000,00')
+        pg.click('#mf button[type=submit]'); pg.wait_for_timeout(400)
+        txt = pg.inner_text('main').replace('\xa0',' ')
+        check('valor do contrato' in txt and '10.000,00' in txt, 'medições: avisa contrato e mostra a receber')
+        pg.evaluate("__db.Obras[0].valor_contrato='100000'"); pg.click('text=Sincronizar'); pg.wait_for_timeout(500)
+        txt = pg.inner_text('main').replace('\xa0',' ')
+        check('100.000,00' in txt and '60.000,00' in txt and '40,0%' in txt, 'medições: contrato, % medido e saldo a medir')
+        nome, dados = baixa(lambda: (pg.click('button:has-text("Extrato PDF")'), pg.click('#mf button[type=submit]')))
+        check(dados[:4] == b'%PDF' and 'medicoes' in nome, 'gera extrato de medições em PDF')
+        pg.click('header .hbtn'); pg.click('.sec:has-text("Diário de obra")')
+        nome, dados = baixa(lambda: (pg.click('button:has-text("Baixar PDF")'), pg.click('#mf button[type=submit]')))
+        check(dados[:4] == b'%PDF' and b'/Image' in dados, 'diário do dia em PDF com foto')
+        def periodo():
+            pg.click('button:has-text("Baixar PDF")'); pg.check('#mf [name=modo][value=periodo]'); pg.fill('#mf [name=de]', '2020-01-01'); pg.click('#mf button[type=submit]')
+        nome, dados = baixa(periodo)
+        check(dados[:4] == b'%PDF' and ' a ' in nome, 'diário de um período em PDF')
         # master
         pg.click('header img'); pg.click('.tile.master')
         pg.click('button:has-text("+ Novo usuário")'); pg.fill('#mf [name=nome]', 'Comprador'); pg.click('#mf button[type=submit]'); pg.wait_for_timeout(500)
@@ -106,6 +142,8 @@ def main():
         pg.click('#modal .x')
         pg.click('.usr:has-text("Comprador") .swrow:has-text("Licitações") .sw'); pg.wait_for_timeout(300)
         check('licitacoes' in [u for u in pg.evaluate('__db.Usuarios') if u['nome'] == 'Comprador'][0]['modulos'], 'liga setor para o usuário')
+        pg.click('.usr:has-text("Comprador") .swrow:has-text("Licitações") .segs button:has-text("Só ver")'); pg.wait_for_timeout(300)
+        check('licitacoes' in [u for u in pg.evaluate('__db.Usuarios') if u['nome'] == 'Comprador'][0].get('leitura',''), 'master marca setor como só ver')
         pg.click('.usr:has-text("Comprador") button:has-text("Definir código")'); pg.fill('#mf [name=codigo]', '12ab'); pg.click('#mf button[type=submit]'); pg.wait_for_timeout(200)
         check([u for u in pg.evaluate('__db.Usuarios') if u['nome'] == 'Comprador'][0]['codigo'] != '12ab', 'recusa código inválido')
         pg.click('.usr:has-text("Comprador") button:has-text("Definir código")'); pg.fill('#mf [name=codigo]', '654321'); pg.click('#mf button[type=submit]'); pg.wait_for_timeout(400)
@@ -116,8 +154,24 @@ def main():
         pg.click('text=Sincronizar'); pg.wait_for_timeout(400)
         check(pg.locator('#lg_usr').count() == 0, 'segue logado após sincronizar com o código novo')
         check(pg.locator('.usr:has-text("você") .swrow:has-text("Usuário ativo") .sw').is_disabled(), 'master não desativa a si mesmo')
-        # usuário restrito
+        # usuário só ver
         pg.click('header button[title="Configurações"]'); pg.click('button:has-text("Sair")'); pg.wait_for_timeout(200)
+        entrar('333333')
+        pg.click('.tile:has-text("Obras")'); pg.click('text=OBRA 001'); pg.click('.sec:has-text("Diário de obra")')
+        check(pg.locator('.robar').count() == 1 and not pg.locator('button:has-text("+ Novo")').is_visible(), 'só ver: sem botão de novo registro')
+        check(pg.locator('button:has-text("Baixar PDF")').is_visible(), 'só ver: pode baixar PDF')
+        pg.click('.it >> nth=0')
+        check('somente leitura' in pg.inner_text('#modal') and not pg.locator('#mf button[type=submit]').is_visible() and pg.locator('#mf [name=titulo]').is_disabled(), 'só ver: formulário aberto sem edição')
+        pg.click('#modal button:has-text("Fechar")')
+        antes = len(pg.evaluate('__db.ObraItens'))
+        pg.evaluate("api('save',{table:'ObraItens',row:{obra_id:'o1',secao:'diario',titulo:'x'}}).catch(()=>{})"); pg.wait_for_timeout(200)
+        check(len(pg.evaluate('__db.ObraItens')) == antes, 'só ver: backend recusa gravação')
+        pg.click('header img'); pg.click('.tile:has-text("Licitações")')
+        check(not pg.locator('button:has-text("+ Nova")').is_visible(), 'só ver: licitações sem botão de nova')
+        pg.click('nav >> text=Documentos')
+        check(not pg.locator('button:has-text("+ Documento")').is_visible(), 'só ver: documentos sem botão de cadastro')
+        # usuário restrito
+        pg.click('header img'); pg.click('header button[title="Configurações"]'); pg.click('button:has-text("Sair")'); pg.wait_for_timeout(200)
         entrar('222222')
         check(pg.locator('.tile').count() == 1 and pg.locator('.tile:has-text("Obras")').count() == 1, 'usuário restrito vê só Obras')
         pg.click('.tile:has-text("Obras")')

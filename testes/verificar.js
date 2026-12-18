@@ -28,7 +28,8 @@ console.log('Recursos obrigatórios no app');
 ['loginView','conectar','sync','painelView','licListaView','licDetalheView','licChecklist','licEcon','licArquivos','licClaude',
  'gerarChecklist','docsView','formDoc','loteDocs','seedDocs','indicesView','formBal','avaliaEcon','indices','novaLic','novaPorEdital',
  'analisarEdital','openArquivo','diarioBox','enviarPedido','chatBox','enviarChat','exportICS','checarVersao','docStatus',
- 'inicioView','setorView','obrasView','obraView','secaoView','formItem','formObra','masterView','mNovo','mToggle','mostrarCodigo','sair','irMod']
+ 'inicioView','setorView','obrasView','obraView','secaoView','formItem','formObra','masterView','mNovo','mToggle','mostrarCodigo','sair','irMod',
+ 'mDefinirCodigo','mLeitura','pdfMenu','pdfFinanceiro','pdfMedicoes','pdfDiario','resumoMed','recebidoMed','autoSync']
   .forEach(fn => ok(new RegExp('function ' + fn + '\\s*\\(').test(js), 'função ' + fn));
 
 console.log('Backend');
@@ -36,7 +37,7 @@ console.log('Backend');
 ['ping','getAll','save','saveMany','delete','deleteWhere','upload','getFile','deleteFile','lerDocumento','lerBalanco','lerEdital','chat']
   .forEach(a => ok(gs.includes(`case '${a}'`), 'ação ' + a));
 ok(gs.includes('GEMINI_API_KEY') && !gs.includes('ANTHROPIC_API_KEY'), 'IA do app via Gemini');
-['setup','trocarToken','testarGemini','alertaDiario','mostrarMaster','usuario_','podeLer_','podeEscrever_','salvarComPermissao_','excluirComPermissao_'].forEach(f => ok(new RegExp('function ' + f + '\\s*\\(').test(gs), 'função ' + f));
+['setup','trocarToken','testarGemini','alertaDiario','mostrarMaster','usuario_','podeLer_','podeEscrever_','salvarComPermissao_','excluirComPermissao_','podeEditarMod_','garanteColunas_'].forEach(f => ok(new RegExp('function ' + f + '\\s*\\(').test(gs), 'função ' + f));
 
 ok(!/exportJSON|Baixar backup/.test(js), 'sem exportação de backup JSON');
 ok(/usuario:CFG\.usuario/.test(js), 'app envia o código do usuário em toda chamada');

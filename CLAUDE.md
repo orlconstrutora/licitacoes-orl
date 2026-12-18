@@ -12,7 +12,7 @@ App de gestão da ORL Construtora. A tela inicial mostra os setores (Diretoria, 
 - **IA no app:** Gemini (chave gratuita do Google AI Studio), chamado só pelo Apps Script. Ele lê editais, certidões e balanços e responde perguntas rápidas.
 - **Claude:** trabalha fora do app. Edita este repositório e responde os pedidos da aba `Diario` da planilha pelo conector Google Sheets.
 - O acesso ao app é feito com a URL `/exec` do Apps Script + TOKEN + **código do usuário**, digitados no aparelho (nunca no código).
-- **Permissões são aplicadas no Apps Script** (`usuario_`, `podeLer_`, `podeEscrever_`): o backend filtra o que cada código pode ver e alterar. A tela só esconde; quem protege é o backend. Nunca mover essa checagem para o front-end.
+- **Permissões são aplicadas no Apps Script** (`usuario_`, `podeLer_`, `podeEscrever_`, `podeEditarMod_`): o backend filtra o que cada código pode ver e alterar. A tela só esconde; quem protege é o backend. Nunca mover essa checagem para o front-end.
 
 ## Arquivos
 | Arquivo | Função |
@@ -32,6 +32,9 @@ App de gestão da ORL Construtora. A tela inicial mostra os setores (Diretoria, 
 - Login por URL + TOKEN + código do usuário; usuário desativado ou código trocado é desconectado na próxima sincronização.
 - Tela inicial por setores; Acesso master (usuários, códigos gerados ou definidos pelo master — sempre 6 números —, setores e obras por usuário; master não pode desativar a si mesmo).
 - Obras com as 12 seções, registros com anexos/fotos e totais (Financeiro: receitas, despesas, saldo).
+- Medições: valor do contrato (da obra), medido acumulado e %, recebido (valor_recebido ou status Paga), a receber e saldo a medir.
+- PDFs: extrato financeiro e extrato de medições (com período), diário de obra de um dia ou período (com fotos). jsPDF carregado sob demanda (cdnjs, reserva jsdelivr).
+- Permissão "só ver" por setor (coluna `leitura` em Usuarios): o backend recusa gravações; o app esconde botões (classe `ed`) e abre formulários sem edição. PDFs e consultas continuam liberados.
 - Sem exportação de backup pelo app (os dados ficam só na planilha).
 - Painel com prazos, documentos vencidos/vencendo, funil e taxa de vitória.
 - Licitações: cadastro, status, histórico, exportação .ics, abas Dados / Análise / Checklist / Arquivos / Econ.-financeira / Histórico.
@@ -48,7 +51,8 @@ App de gestão da ORL Construtora. A tela inicial mostra os setores (Diretoria, 
 3. **Planilha:** o Claude só pode **ACRESCENTAR linhas na aba `Diario`**. Nunca apagar nem alterar nenhuma célula, em nenhuma aba. A aba `Usuarios` tem os códigos de acesso: nunca copiar códigos para o Diário, para o repositório ou para respostas.
 4. **Apps Script:** `apps-script/Codigo.gs` + `apps-script/appsscript.json` são a fonte do backend. Ao fazer push de mudanças em `apps-script/`, o GitHub Actions (`.github/workflows/apps-script.yml`) roda os testes, envia o código (clasp) e atualiza a **mesma** implantação (a URL /exec não muda). Confira a aba Actions depois do push; se falhar, avise o responsável. Se uma mudança exigir novas permissões do Google (novo serviço), avise: será preciso autorizar à mão uma vez no editor.
 5. **Versão:** toda publicação sobe a versão nos **três** lugares: `APP_VERSAO` (index.html), `VERSAO` (sw.js) e `versao.json` (com data e notas).
-6. **Testes antes de publicar:** `node testes/verificar.js` e `python3 testes/navegador.py`. Só faça commit/push se passarem.
+6. **Testes antes de publicar:** `node testes/verificar.js` e `python3 testes/navegador.py` (para os PDFs, instale `jspdf@2.5.1` e `jspdf-autotable@3.8.2` com npm e aponte `PDF_DEPS` para a pasta node_modules).
+   Botões que alteram dados recebem a classe `ed` (somem no modo só ver). Só faça commit/push se passarem.
 7. **Mudanças grandes:** explique o plano antes e espere o "pode aplicar". Depois de publicar, diga como testar.
 8. Quando uma regra ou recurso mudar, **atualize este CLAUDE.md** no mesmo commit.
 9. Textos do app e do Diário em português do Brasil. Citar a Lei 14.133/2021 e o TCU quando útil e lembrar que o edital prevalece.

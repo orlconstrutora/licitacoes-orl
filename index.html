@@ -168,6 +168,11 @@ body.semnav{padding-bottom:20px}
 .sw{width:44px;height:26px;border-radius:20px;border:0;background:#cfcfcf;position:relative;cursor:pointer;flex:none;transition:background .15s}
 .sw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .sw.on{background:var(--ok)}.sw.on i{left:21px}.sw:disabled{opacity:.45;cursor:not-allowed}
+.ro .ed,.ro .file .x{display:none!important}.ro .ck .st{pointer-events:none}.ro select.stsel{pointer-events:none;opacity:.75}
+.robar{background:#eef3fb;border:1px solid #cfdcf1;color:#1f4f8a;border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:12px}
+.segs{display:inline-flex;border:1px solid #cfcfcf;border-radius:20px;overflow:hidden}.segs button{border:0;background:#fff;font-size:12px;padding:4px 10px;cursor:pointer;color:var(--mut)}
+.segs button.on{background:var(--gray);color:#fff}
+.barra2{display:flex;height:10px;background:#e6e6e6;border-radius:6px;overflow:hidden}.barra2 i{display:block;height:100%}
 </style>
 </head>
 <body>
@@ -260,7 +265,7 @@ const CHECK_PADRAO = [
 ];
 
 /* ---------------- versão ---------------- */
-const APP_VERSAO = '3.0.3'; // manter igual em sw.js e versao.json (testes/verificar.js confere)
+const APP_VERSAO = '3.1.0'; // manter igual em sw.js e versao.json (testes/verificar.js confere)
 
 /* ---------------- estado ---------------- */
 const LS = {cfg:'orl_lic_cfg', db:'orl_lic_db'};
@@ -326,6 +331,7 @@ async function sync(silent){
   UI.syncing = false; render();
 }
 async function save(table, row){
+  if (UI.ro){ toast('Seu acesso é somente leitura.', true); return row; }
   const isNew = !row.id; if (isNew) row.id = uid();
   const arr = DB[table]; const i = arr.findIndex(x=>x.id===row.id);
   if (i>-1) arr[i] = Object.assign({}, arr[i], row); else arr.push(row);
@@ -335,11 +341,13 @@ async function save(table, row){
   return row;
 }
 async function saveMany(table, rows){
+  if (UI.ro){ toast('Seu acesso é somente leitura.', true); return; }
   rows.forEach(r=>{ if(!r.id) r.id = uid(); DB[table].push(r); });
   saveLocal(); render();
   try { await api('saveMany', {table, rows}); } catch(e){ toast('Não salvou no servidor: '+e.message, true); }
 }
 async function del(table, id){
+  if (UI.ro){ toast('Seu acesso é somente leitura.', true); return; }
   DB[table] = DB[table].filter(x=>x.id!==id); saveLocal(); render();
   try { await api('delete', {table, id}); } catch(e){ toast('Não excluiu no servidor: '+e.message, true); }
 }
@@ -398,6 +406,8 @@ const ICONS = {
 function render(){
   if (!CFG.url || !CFG.token || !CFG.usuario){ $('#app').innerHTML = loginView(); return; }
   document.body.classList.toggle('semnav', UI.mod!=='licitacoes');
+  UI.ro = (UI.mod==='licitacoes' || UI.mod==='obras') && !podeEditar(UI.mod);
+  document.body.classList.toggle('ro', !!UI.ro);
   if (UI.mod==='inicio') { $('#app').innerHTML = inicioView(); return; }
   if (UI.mod==='obras') { $('#app').innerHTML = obrasView(); return; }
   if (UI.mod==='master') { $('#app').innerHTML = masterView(); return; }
@@ -497,7 +507,7 @@ function painelView(){
       + (()=>{ const pend = DB.Diario.filter(d=>!ehClaude(d) && d.tipo==='Pedido' && !DB.Diario.some(r=>ehClaude(r) && r.ref_id===d.id)).length;
           const ult = DB.Diario.filter(ehClaude).sort((a,b)=>diarioOrd(b).localeCompare(diarioOrd(a)))[0];
           return `<p class="muted" style="margin:8px 0 0">Diário: ${pend} pedido(s) aguardando o Claude${ult?` · última resposta em ${fmtD(String(ult.data||ult.criado_em).slice(0,10))}`:''}</p>`; })()
-      + `<div class="row" style="margin-top:8px"><button class="btn sm" onclick="go('claude')">Diário com o Claude</button><button class="btn sec sm" onclick="novaPorEdital()">📄 Enviar edital</button></div>`; })()}</div>
+      + `<div class="row" style="margin-top:8px"><button class="btn sm" onclick="go('claude')">Diário com o Claude</button><button class="ed btn sec sm" onclick="novaPorEdital()">📄 Enviar edital</button></div>`; })()}</div>
     <div class="card"><h3>Qualificação econômico-financeira</h3>
       ${ec ? `<div class="ix">
         <div class="box"><div class="v">${dec(ec.LG)}</div><div class="l">LG</div></div>
@@ -519,7 +529,7 @@ function licListaView(){
   ls.sort((a,b)=>{ const da = dias(a.data_sessao), db = dias(b.data_sessao);
     const ka = da===null?9e9:(da<0?5e9-da:da), kb = db===null?9e9:(db<0?5e9-db:db); return ka-kb; });
   return `
-  <div class="row"><h2 class="sp">Licitações</h2><button class="btn" onclick="novaLic()">+ Nova</button></div>
+  <div class="row"><h2 class="sp">Licitações</h2><button class="ed btn" onclick="novaLic()">+ Nova</button></div>
   <input class="search" placeholder="Buscar por órgão, número, objeto, cidade…" value="${esc(UI.busca)}" oninput="UI.busca=this.value;renderListaOnly()">
   <div class="chips">${filtros.map(f=>`<button class="chip ${UI.filtro===f?'on':''}" onclick="UI.filtro='${f}';render()">${f} <span class="muted">${
     f==='Todas'?DB.Licitacoes.length:f==='Ativas'?DB.Licitacoes.filter(l=>ATIVOS.includes(l.status)).length:DB.Licitacoes.filter(l=>l.status===f).length}</span></button>`).join('')}</div>
@@ -562,11 +572,11 @@ function licDetalheView(){
   return `
   <div class="row" style="margin-bottom:6px"><button class="btn ghost" onclick="UI.licId=null;render()">← Voltar</button><span class="sp"></span>
     <button class="btn sec sm" onclick="exportICS('${l.id}')">📅 Agenda</button>
-    <button class="btn sec sm" onclick="formLic('${l.id}')">Editar</button></div>
+    <button class="ed btn sec sm" onclick="formLic('${l.id}')">Editar</button></div>
   <div class="card">
     <div class="row"><div class="sp"><div class="muted">${esc(l.modalidade||'')} ${esc(l.numero||'')}${l.processo?' · Proc. '+esc(l.processo):''}</div>
       <div style="font-size:18px;font-weight:700">${esc(l.orgao||'')}</div></div>
-      <select style="width:auto" onchange="mudaStatus('${l.id}',this.value)">${STATUS.map(s=>`<option ${s.k===l.status?'selected':''}>${s.k}</option>`).join('')}</select></div>
+      <select class="stsel" style="width:auto" onchange="mudaStatus('${l.id}',this.value)">${STATUS.map(s=>`<option ${s.k===l.status?'selected':''}>${s.k}</option>`).join('')}</select></div>
     <p style="margin:8px 0 0">${esc(l.objeto||'')}</p>
   </div>
   <div class="tabs">${tabs.map(([k,t])=>`<button class="${UI.licTab===k?'on':''}" onclick="UI.licTab='${k}';render()">${t}</button>`).join('')}</div>
@@ -599,13 +609,13 @@ function licDados(l){
     ${kv('Colocação', esc(l.colocacao)||'—')}${kv('Vencedor', esc(l.vencedor)||'—')}${kv('Valor vencedor', brl(l.valor_vencedor))}
   </dl>${l.obs?`<div style="margin-top:10px"><label>Observações</label><div style="white-space:pre-wrap">${esc(l.obs)}</div></div>`:''}</div>
   </div>
-  <button class="btn danger sm" onclick="excluirLic('${l.id}')">Excluir licitação</button>`;
+  <button class="ed btn danger sm" onclick="excluirLic('${l.id}')">Excluir licitação</button>`;
 }
 function licChecklist(l){
   const ck = DB.Checklist.filter(c=>c.licitacao_id===l.id).sort((a,b)=>(+a.ordem||0)-(+b.ordem||0));
   if(!ck.length) return `<div class="card empty">Nenhum item no checklist.<br><br>
-    <button class="btn" onclick="gerarChecklist('${l.id}')">Gerar checklist padrão (Lei 14.133/2021)</button>
-    <button class="btn sec" onclick="formCk('${l.id}')">+ Item avulso</button></div>`;
+    <button class="ed btn" onclick="gerarChecklist('${l.id}')">Gerar checklist padrão (Lei 14.133/2021)</button>
+    <button class="ed btn sec" onclick="formCk('${l.id}')">+ Item avulso</button></div>`;
   const ok = ck.filter(c=>c.status==='OK'||c.status==='N/A').length;
   const alertas = ck.filter(c=>{ if(c.status==='N/A') return false; const d = doc(c.documento_id); if(!d) return false; const s = docStatus(d, l.data_sessao); return s.c==='b-bad'; }).length;
   let html = `<div class="card"><div class="row"><b class="sp">${ok} de ${ck.length} itens resolvidos</b>
@@ -621,8 +631,8 @@ function licChecklist(l){
       <div class="s muted">${esc(c.base_legal||'')}${d?' · '+esc(d.nome):''}${c.obs?' · '+esc(c.obs):''}</div>
       ${s?`<span class="badge ${s.c}" style="margin-top:4px">${s.t}</span> ${d.arquivo_id?`<a href="#" onclick="event.stopPropagation();event.preventDefault();openArquivo('${d.arquivo_id}')" style="font-size:13px">📎 abrir doc</a>`:''}`:''}</div></div>`; });
   });
-  html += `</div><div class="row"><button class="btn sec" onclick="formCk('${l.id}')">+ Item</button>
-    <button class="btn ghost" onclick="relinkCk('${l.id}')">Revincular documentos</button></div>`;
+  html += `</div><div class="row"><button class="ed btn sec" onclick="formCk('${l.id}')">+ Item</button>
+    <button class="ed btn ghost" onclick="relinkCk('${l.id}')">Revincular documentos</button></div>`;
   return html;
 }
 function licEcon(l){
@@ -637,10 +647,10 @@ function licEcon(l){
 }
 function licHist(l){
   const hs = DB.Historico.filter(h=>h.licitacao_id===l.id).sort((a,b)=>String(b.data+b.atualizado_em).localeCompare(String(a.data+a.atualizado_em)));
-  return `<div class="card"><div class="row" style="margin-bottom:8px"><input id="h_txt" class="sp" placeholder="Registrar evento (ex.: enviado pedido de esclarecimento)" style="flex:1">
-    <button class="btn" onclick="addHist('${l.id}')">Registrar</button></div>
+  return `<div class="card"><div class="row ed" style="margin-bottom:8px"><input id="h_txt" class="sp" placeholder="Registrar evento (ex.: enviado pedido de esclarecimento)" style="flex:1">
+    <button class="ed btn" onclick="addHist('${l.id}')">Registrar</button></div>
     ${hs.length?`<div class="list">${hs.map(h=>`<div class="it" style="cursor:default"><div class="main"><div class="t" style="font-weight:500">${esc(h.evento)}</div><div class="s">${fmtD(h.data)}</div></div>
-    <button class="x" style="font-size:18px" onclick="if(confirm('Excluir evento?'))del('Historico','${h.id}')">×</button></div>`).join('')}</div>`:'<div class="empty">Sem eventos.</div>'}</div>`;
+    <button class="ed x" style="font-size:18px" onclick="if(confirm('Excluir evento?'))del('Historico','${h.id}')">×</button></div>`).join('')}</div>`:'<div class="empty">Sem eventos.</div>'}</div>`;
 }
 function addHist(id){ const t = $('#h_txt').value.trim(); if(!t) return; logHist(id, t); }
 function mudaStatus(id, st){ const l = lic(id); const old = l.status; save('Licitacoes', {id, status:st}); logHist(id, `Status: ${old||'—'} → ${st}`); }
@@ -668,12 +678,19 @@ function relinkCk(id){
 function cicloCk(cid){ const c = DB.Checklist.find(x=>x.id===cid); const nx = c.status==='OK'?'N/A':c.status==='N/A'?'Pendente':'OK'; save('Checklist', {id:cid, status:nx}); }
 
 /* ---------- formulários ---------- */
-function modal(title, inner, onSave, extra=''){
+function modal(title, inner, onSave, extra='', rw=false){
   $('#modal').innerHTML = `<div class="modal" onclick="if(event.target===this)closeModal()"><div class="box">
     <div class="hd"><h3>${title}</h3><button class="x" onclick="closeModal()">×</button></div>
     <form id="mf" onsubmit="event.preventDefault();window.__ms()">${inner}
     <div class="row" style="margin-top:6px">${extra}<span class="sp"></span><button type="button" class="btn sec" onclick="closeModal()">Cancelar</button><button class="btn" type="submit">Salvar</button></div></form></div></div>`;
-  window.__ms = () => { const fd = {}; document.querySelectorAll('#mf [name]').forEach(el=>{ fd[el.name] = el.type==='checkbox' ? String(el.checked) : el.value.trim(); }); onSave(fd); closeModal(true); };
+  window.__ms = () => { const fd = {}; document.querySelectorAll('#mf [name]').forEach(el=>{ if (el.type==='radio'){ if (el.checked) fd[el.name] = el.value; return; } fd[el.name] = el.type==='checkbox' ? String(el.checked) : el.value.trim(); }); onSave(fd); closeModal(true); };
+  if (UI.ro && !rw){ // modo somente leitura: mostra, mas não deixa alterar
+    const f = $('#mf'); f.querySelectorAll('input,select,textarea').forEach(e=>e.disabled=true);
+    f.querySelectorAll('button[type=submit],.danger,.drop,.file .x').forEach(e=>e.style.display='none');
+    const c = [...f.querySelectorAll('button')].find(b=>b.textContent==='Cancelar'); if (c) c.textContent = 'Fechar';
+    const h = document.querySelector('#modal .hd h3'); if (h) h.insertAdjacentHTML('beforeend',' <span class="badge b-gray">somente leitura</span>');
+    window.__ms = () => closeModal();
+  }
 }
 let __onClose = null;
 function closeModal(saved){ const f = __onClose; __onClose = null; $('#modal').innerHTML=''; if(f) f(!!saved); }
@@ -735,12 +752,12 @@ function docsView(){
   const q = UI.busca.toLowerCase(); if(q) ds = ds.filter(d=>[d.nome,d.orgao_emissor,d.numero].join(' ').toLowerCase().includes(q));
   const venc = DB.Documentos.filter(d=>docStatus(d).c==='b-bad').length, av = DB.Documentos.filter(d=>docStatus(d).c==='b-warn').length;
   return `
-  <div class="row"><h2 class="sp">Documentos de habilitação</h2><button class="btn sec" onclick="loteDocs()">📎 Enviar vários</button><button class="btn" onclick="formDoc()">+ Documento</button></div>
+  <div class="row"><h2 class="sp">Documentos de habilitação</h2><button class="ed btn sec" onclick="loteDocs()">📎 Enviar vários</button><button class="ed btn" onclick="formDoc()">+ Documento</button></div>
   ${CFG.ia?'<p class="muted" style="margin-top:0">Envie as certidões (PDF ou foto): a IA identifica qual é cada documento, lê a validade e atualiza a lista.</p>':''}
   ${DB.Documentos.length ? `<div class="row" style="margin-bottom:10px"><span class="badge b-bad">${venc} vencido(s)</span><span class="badge b-warn">${av} vencendo em 15 dias</span><span class="badge b-gray">${DB.Documentos.length} no total</span></div>` : ''}
   <input class="search" placeholder="Buscar documento…" value="${esc(UI.busca)}" oninput="UI.busca=this.value;render();const e=document.querySelector('.search');e.focus();e.setSelectionRange(e.value.length,e.value.length)">
   <div class="chips">${cats.map(c=>`<button class="chip ${UI.docCat===c?'on':''}" onclick="UI.docCat='${c}';render()">${c}</button>`).join('')}</div>
-  ${!DB.Documentos.length ? `<div class="card empty">Nenhum documento cadastrado.<br><br><button class="btn" onclick="seedDocs()">Carregar lista padrão da ORL (${DOCS_PADRAO.length} documentos)</button><p class="muted">Depois envie os arquivos: a validade é lida e os alertas começam a contar.</p></div>` : ''}
+  ${!DB.Documentos.length ? `<div class="card empty">Nenhum documento cadastrado.<br><br><button class="ed btn" onclick="seedDocs()">Carregar lista padrão da ORL (${DOCS_PADRAO.length} documentos)</button><p class="muted">Depois envie os arquivos: a validade é lida e os alertas começam a contar.</p></div>` : ''}
   ${CATS.filter(c=>UI.docCat==='Todas'||UI.docCat===c).map(cat=>{
     const its = ds.filter(d=>(d.categoria||'Outros')===cat).sort((a,b)=>(dias(a.validade)??9e9)-(dias(b.validade)??9e9));
     if(!its.length) return '';
@@ -759,10 +776,10 @@ function indicesView(){
   const bs = [...DB.Balancos].sort((a,b)=>String(b.exercicio).localeCompare(String(a.exercicio)));
   const ativas = DB.Licitacoes.filter(l=>ATIVOS.includes(l.status));
   return `
-  <div class="row"><h2 class="sp">Índices contábeis</h2><button class="btn" onclick="formBal()">+ Balanço</button></div>
+  <div class="row"><h2 class="sp">Índices contábeis</h2><button class="ed btn" onclick="formBal()">+ Balanço</button></div>
   ${!bs.length ? `<div class="card empty">Cadastre o balanço patrimonial do último exercício para calcular os índices.</div>` : bs.map((b,i)=>{ const ix = indices(b); return `
     <div class="card"><div class="row"><h3 class="sp" style="margin:0">Exercício ${esc(b.exercicio)} ${i===0?'<span class="badge b-dark">em uso</span>':''}</h3>
-      <button class="btn sec sm" onclick="formBal('${b.id}')">Editar</button></div>
+      <button class="ed btn sec sm" onclick="formBal('${b.id}')">Editar</button></div>
       <div class="ix" style="margin-top:10px">
         <div class="box"><div class="v">${dec(ix.LG)}</div><div class="l">LG = (AC+RLP)/(PC+PNC)</div></div>
         <div class="box"><div class="v">${dec(ix.LC)}</div><div class="l">LC = AC/PC</div></div>
@@ -938,11 +955,11 @@ const TIPOS_ARQ = ['Edital','Anexo / TR / Projeto','Planilha orçamentária','Pr
 function licArquivos(l){
   const fs = DB.Arquivos.filter(a=>a.licitacao_id===l.id).sort((a,b)=>String(b.enviado_em).localeCompare(String(a.enviado_em)));
   return `<div class="card"><div class="row" style="margin-bottom:8px"><select id="tipoArq" style="flex:1">${TIPOS_ARQ.map(t=>`<option>${t}</option>`).join('')}</select>
-    <button class="btn" onclick="uploadLic('${l.id}')">📎 Enviar</button></div>
+    <button class="ed btn" onclick="uploadLic('${l.id}')">📎 Enviar</button></div>
     ${fs.length?fs.map(a=>`<div class="file"><span class="badge ${a.id===l.edital_arquivo_id?'b-dark':'b-gray'}">${esc(a.id===l.edital_arquivo_id?'Edital (análise)':a.tipo)}</span>
       <span class="n">${esc(a.nome)}</span><span class="muted">${(+a.tamanho/1048576).toFixed(1)} MB</span>
       <button class="btn sec sm" onclick="openArquivo('${a.id}')">abrir</button>
-      ${a.id!==l.edital_arquivo_id && a.mime==='application/pdf'?`<button class="btn ghost sm" title="Usar este PDF como edital na leitura da IA" onclick="save('Licitacoes',{id:'${l.id}',edital_arquivo_id:'${a.id}'})">usar como edital</button>`:''}
+      ${a.id!==l.edital_arquivo_id && a.mime==='application/pdf'?`<button class="ed btn ghost sm" title="Usar este PDF como edital na leitura da IA" onclick="save('Licitacoes',{id:'${l.id}',edital_arquivo_id:'${a.id}'})">usar como edital</button>`:''}
       <button class="x" style="font-size:18px" onclick="if(confirm('Excluir arquivo (vai para a lixeira do Drive)?')){DB.Arquivos=DB.Arquivos.filter(x=>x.id!=='${a.id}');saveLocal();render();api('deleteFile',{arquivo_id:'${a.id}'}).catch(e=>toast(e.message,true))}">×</button></div>`).join('')
       :'<div class="empty">Nenhum arquivo. Envie o edital, anexos, planilhas e a proposta para ter tudo à mão.</div>'}
     <p class="muted" style="margin-bottom:0">Os arquivos ficam no seu Google Drive, pasta "ORL Licitações - Arquivos", e abrem aqui no app.</p></div>`;
@@ -968,8 +985,8 @@ function novaLic(){
   $('#modal').innerHTML = `<div class="modal" onclick="if(event.target===this)closeModal()"><div class="box">
     <div class="hd"><h3>Nova licitação</h3><button class="x" onclick="closeModal()">×</button></div>
     <div class="choice">
-      <button onclick="closeModal();novaPorEdital()"><b>📄 Enviar o edital (PDF)</b><span class="muted">${CFG.ia?'A IA (Gemini) lê o edital, preenche órgão, prazos, valor, índices e exigências, monta o checklist e dá uma recomendação inicial.':'O PDF fica salvo na licitação. Configure a chave do Gemini para preenchimento automático.'}</span></button>
-      <button onclick="closeModal();formLic()"><b>✏️ Cadastrar manualmente</b><span class="muted">Preencher os campos você mesmo.</span></button>
+      <button class="ed" onclick="closeModal();novaPorEdital()"><b>📄 Enviar o edital (PDF)</b><span class="muted">${CFG.ia?'A IA (Gemini) lê o edital, preenche órgão, prazos, valor, índices e exigências, monta o checklist e dá uma recomendação inicial.':'O PDF fica salvo na licitação. Configure a chave do Gemini para preenchimento automático.'}</span></button>
+      <button class="ed" onclick="closeModal();formLic()"><b>✏️ Cadastrar manualmente</b><span class="muted">Preencher os campos você mesmo.</span></button>
     </div></div></div>`;
 }
 async function novaPorEdital(){
@@ -1021,11 +1038,11 @@ function licClaude(l){
       <div class="muted" style="margin:4px 0 6px">Gemini · ${new Date(l.ia_analisado_em).toLocaleString('pt-BR')}</div>${md(l.ia_parecer)}</div>
       ${l.ia_pontos_atencao?`<div class="card ai"><h3>Pontos de atenção</h3>${md(l.ia_pontos_atencao)}</div>`:''}
       <div class="card ai"><h3>Resumo do edital</h3>${md(l.ia_resumo)}</div>
-      <div class="row" style="margin-bottom:14px"><button class="btn sec sm" onclick="analisarEdital('${l.id}')">↻ Ler o edital de novo</button>
+      <div class="row" style="margin-bottom:14px"><button class="ed btn sec sm" onclick="analisarEdital('${l.id}')">↻ Ler o edital de novo</button>
       <button class="btn sec sm" onclick="openArquivo('${l.edital_arquivo_id}')">Abrir edital</button></div>`;
   } else {
     html += `<div class="card ai empty">A IA ainda não leu o edital desta licitação.<br><br>
-      ${l.edital_arquivo_id?`<button class="btn" onclick="analisarEdital('${l.id}')">✦ Ler edital com a IA</button>`:`<button class="btn" onclick="UI.licTab='arquivos';render()">Enviar o PDF do edital</button>`}</div>`;
+      ${l.edital_arquivo_id?`<button class="ed btn" onclick="analisarEdital('${l.id}')">✦ Ler edital com a IA</button>`:`<button class="btn" onclick="UI.licTab='arquivos';render()">Enviar o PDF do edital</button>`}</div>`;
   }
   html += diarioBox(l.id, ['Parecer completo: vale a pena participar?','Revisar exigências de qualificação técnica','Minuta de impugnação dos pontos restritivos','Estratégia de preço e BDI para esta disputa']);
   html += chatBox(l.id, [
@@ -1061,15 +1078,15 @@ function diarioBox(licId, sugestoes){
     const rs = (respostas[d.id]||[]).sort((a,b)=>diarioOrd(a).localeCompare(diarioOrd(b)));
     return `<div class="msg user"><div style="font-size:12px;opacity:.75;margin-bottom:3px">Pedido · ${quando}${ctx.replace('<a ','<a style="color:#fff" ')}</div>${esc(d.texto)}</div>
       ${rs.length ? rs.map(bloco).join('') : `<div class="msg assistant" style="padding:7px 12px"><span class="badge b-warn">aguardando o Claude</span> <span class="muted" style="font-size:12px">responde na rotina da noite</span>
-        <button class="cp" style="color:var(--bad)" onclick="if(confirm('Cancelar este pedido?'))del('Diario','${d.id}')">cancelar</button></div>`}`;
+        <button class="ed cp" style="color:var(--bad)" onclick="if(confirm('Cancelar este pedido?'))del('Diario','${d.id}')">cancelar</button></div>`}`;
   };
   const sel = !licId ? `<select id="dlic" style="margin-bottom:8px"><option value="">Pedido geral (toda a carteira)</option>${DB.Licitacoes.filter(l=>ATIVOS.includes(l.status)).map(l=>`<option value="${l.id}">${esc(licNome(l.id))}</option>`).join('')}</select>` : '';
   const k = licId || 'geral';
   return `<div class="card ai"><h3>Diário com o Claude</h3>
-    ${sel}
-    <div class="chatin"><textarea id="dp_${k}" placeholder="Escreva um pedido para o Claude (análise, minuta, revisão)…"></textarea>
-    <button class="btn" onclick="enviarPedido('${licId}')">Enviar</button></div>
-    <div class="chips" style="flex-wrap:wrap;margin-top:8px">${sugestoes.map(s=>`<button class="chip" onclick="document.getElementById('dp_${k}').value=${JSON.stringify(s).replace(/"/g,'&quot;')}">${esc(s)}</button>`).join('')}</div>
+    <span class="ed">${sel}</span>
+    <div class="chatin ed"><textarea id="dp_${k}" placeholder="Escreva um pedido para o Claude (análise, minuta, revisão)…"></textarea>
+    <button class="ed btn" onclick="enviarPedido('${licId}')">Enviar</button></div>
+    <div class="chips ed" style="flex-wrap:wrap;margin-top:8px">${sugestoes.map(s=>`<button class="chip" onclick="document.getElementById('dp_${k}').value=${JSON.stringify(s).replace(/"/g,'&quot;')}">${esc(s)}</button>`).join('')}</div>
     <div class="chat" style="margin-top:6px">${raiz.length ? raiz.slice(0,30).map(bloco).join('') : '<div class="empty" style="padding:10px">Nenhum pedido ainda.</div>'}</div></div>`;
 }
 async function enviarPedido(licId){
@@ -1155,9 +1172,9 @@ const SECOES = [
   {k:'cronograma',    t:'Cronograma',      s:'Prazos e etapas',       i:'cal',      dataL:'Prazo', status:['Não iniciada','Em andamento','Concluída','Atrasada']},
   {k:'materiais',     t:'Materiais',       s:'Compras e insumos',     i:'cubo',     valor:true, qtd:true, status:['Solicitado','Cotando','Comprado','Entregue']},
   {k:'equipe',        t:'Equipe',          s:'Mão de obra',           i:'pessoas',  tituloL:'Nome / função', tipoL:'Vínculo', tipos:['Própria','Terceirizada','Empreiteiro'], status:['Ativo','Desmobilizado']},
-  {k:'medicoes',      t:'Medições',        s:'Serviços executados',   i:'prancheta', valor:true, status:['Em elaboração','Enviada','Aprovada','Paga']},
-  {k:'diario',        t:'Diário de obra',  s:'Fotos e ocorrências',   i:'camera',   tituloL:'Resumo do dia', tipoL:'Clima', tipos:['Ensolarado','Nublado','Chuvoso','Impraticável'], fotos:true},
-  {k:'financeiro',    t:'Financeiro',      s:'Custos e pagamentos',   i:'carteira', valor:true, tipoL:'Lançamento', tipos:['Despesa','Receita'], status:['A pagar','Pago','A receber','Recebido']},
+  {k:'medicoes',      t:'Medições',        s:'Serviços executados',   i:'prancheta', valor:true, receb:true, pdf:true, tituloL:'Medição (nº / descrição)', dataL:'Data da medição', valorL:'Valor medido (R$)', status:['Em elaboração','Enviada','Aprovada','Paga parcialmente','Paga']},
+  {k:'diario',        t:'Diário de obra',  s:'Fotos e ocorrências',   i:'camera',   tituloL:'Resumo do dia', tipoL:'Clima', tipos:['Ensolarado','Nublado','Chuvoso','Impraticável'], fotos:true, pdf:true},
+  {k:'financeiro',    t:'Financeiro',      s:'Custos e pagamentos',   i:'carteira', valor:true, tipoL:'Lançamento', tipos:['Despesa','Receita'], status:['A pagar','Pago','A receber','Recebido'], pdf:true},
   {k:'qualidade',     t:'Qualidade e SST', s:'Inspeções e segurança', i:'escudo',   tipoL:'Tipo', tipos:['Inspeção de qualidade','DDS','Inspeção de segurança','Não conformidade','Acidente / incidente','Treinamento'], status:['Aberto','Em tratamento','Encerrado']}
 ];
 const SVG = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
@@ -1187,6 +1204,7 @@ const IC = {
 };
 const ME = () => CFG.me || {};
 const podeMod = k => !!(ME().master || (ME().modulos||[]).includes(k));
+const podeEditar = k => !!(ME().master || (podeMod(k) && !(ME().leitura||[]).includes(k)));
 const obra = id => DB.Obras.find(o=>o.id===id);
 const obraNome = o => o ? `OBRA ${o.codigo||''} – ${o.nome||''}` : '';
 const secao = k => SECOES.find(s=>s.k===k);
@@ -1199,7 +1217,7 @@ function shell(body, titulo, voltar){
     <h1>${esc(titulo||'Gestão')}</h1>
     <button class="sync" onclick="sync()">${UI.syncing?'<span class="spin dk"></span>':'↻'} Sincronizar</button>
     <button class="sync" style="padding:4px 8px" title="Configurações" onclick="irMod('config')">⚙</button></header>
-  <main>${body}</main>`;
+  <main>${UI.ro?'<div class="robar">👁 Acesso somente leitura: você pode ver e baixar, mas não alterar.</div>':''}${body}</main>`;
 }
 function irInicio(){ UI.mod='inicio'; UI.obraId=null; UI.secao=null; UI.licId=null; window.scrollTo(0,0); render(); }
 function irMod(m){
@@ -1271,18 +1289,28 @@ function secaoView(){
       tot = `<div class="grid kpis" style="margin-bottom:12px"><div class="kpi" style="border-left-color:var(--ok)"><div class="v" style="font-size:17px">${brl(r)}</div><div class="l">Receitas</div></div>
         <div class="kpi"><div class="v" style="font-size:17px">${brl(d)}</div><div class="l">Despesas</div></div>
         <div class="kpi" style="border-left-color:var(--gray)"><div class="v" style="font-size:17px">${brl(r-d)}</div><div class="l">Saldo</div></div></div>`; }
+    else if (sc.k==='medicoes'){ const R = resumoMed(o, its);
+      tot = `${!R.contrato?`<div class="info">Informe o <b>valor do contrato</b> da obra para acompanhar o saldo a medir.${ME().master?` <a href="#" onclick="event.preventDefault();formObra('${o.id}')">Editar obra</a>`:''}</div>`:''}
+      <div class="grid kpis" style="margin-bottom:8px">
+        <div class="kpi" style="border-left-color:var(--gray)"><div class="v" style="font-size:16px">${R.contrato?brl(R.contrato):'—'}</div><div class="l">Valor do contrato</div></div>
+        <div class="kpi"><div class="v" style="font-size:16px">${brl(R.medido)}</div><div class="l">Medido acumulado${R.contrato?` · ${dec(R.pct,1)}%`:''}</div></div>
+        <div class="kpi" style="border-left-color:var(--ok)"><div class="v" style="font-size:16px">${brl(R.recebido)}</div><div class="l">Recebido</div></div>
+        <div class="kpi" style="border-left-color:var(--blue)"><div class="v" style="font-size:16px">${brl(R.aReceber)}</div><div class="l">A receber (medido − recebido)</div></div>
+        <div class="kpi" style="border-left-color:#999"><div class="v" style="font-size:16px">${R.contrato?brl(R.saldo):'—'}</div><div class="l">Saldo a medir</div></div></div>
+      ${R.contrato?`<div class="barra2"><i style="width:${Math.min(100,R.recebido/R.contrato*100)}%;background:var(--ok)"></i><i style="width:${Math.max(0,Math.min(100,R.aReceber/R.contrato*100))}%;background:var(--blue)"></i></div>
+        <div class="muted" style="font-size:12px;margin:4px 0 12px"><span style="color:var(--ok)">■</span> recebido · <span style="color:var(--blue)">■</span> medido a receber · <span style="color:#bbb">■</span> a medir</div>`:''}`; }
     else { const t = its.reduce((s,i)=>s+(num(i.valor)||0),0); tot = `<p class="muted" style="margin-top:0">Total: <b>${brl(t)}</b></p>`; }
   }
   const nArq = id => DB.Arquivos.filter(a=>a.obra_item_id===id).length;
   return shell(`<div class="muted" style="font-size:13px">${esc(obraNome(o))}</div>
-    <div class="row" style="margin:2px 0 10px"><span class="si big2">${IC[sc.i]}</span><h2 class="sp" style="margin:0">${sc.t}</h2><button class="btn" onclick="formItem()">+ Novo</button></div>
+    <div class="row" style="margin:2px 0 10px"><span class="si big2">${IC[sc.i]}</span><h2 class="sp" style="margin:0">${sc.t}</h2>${sc.pdf?`<button class="btn sec" onclick="pdfMenu('${sc.k}')">📄 ${sc.k==='diario'?'Baixar PDF':'Extrato PDF'}</button>`:''}<button class="btn ed" onclick="formItem()">+ Novo</button></div>
     ${tot}
     <div class="card">${its.length?`<div class="list">${its.map(i=>`<div class="it" onclick="formItem('${i.id}')"><div class="main">
       <div class="t">${esc(i.titulo||'(sem título)')}</div>
       <div class="s">${[i.data?fmtD(i.data):'', i.tipo, i.responsavel, sc.qtd&&i.quantidade?`${dec(i.quantidade,2)} ${esc(i.unidade||'')}`:''].filter(Boolean).join(' · ')}</div>
       ${i.descricao?`<div class="s">${esc(String(i.descricao).slice(0,140))}</div>`:''}</div>
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${i.status?`<span class="badge b-gray">${esc(i.status)}</span>`:''}
-      ${sc.valor&&i.valor?`<b style="font-size:14px;${i.tipo==='Receita'?'color:var(--ok)':''}">${brl(i.valor)}</b>`:''}${nArq(i.id)?`<span class="muted" style="font-size:12px">📎 ${nArq(i.id)}</span>`:''}</div></div>`).join('')}</div>`
+      ${sc.valor&&i.valor?`<b style="font-size:14px;${i.tipo==='Receita'?'color:var(--ok)':''}">${brl(i.valor)}</b>`:''}${sc.receb&&recebidoMed(i)?`<span class="muted" style="font-size:12px;color:var(--ok)">recebido ${brl(recebidoMed(i))}</span>`:''}${nArq(i.id)?`<span class="muted" style="font-size:12px">📎 ${nArq(i.id)}</span>`:''}</div></div>`).join('')}</div>`
       : `<div class="empty">Nenhum registro em ${sc.t}.</div>`}</div>`, 'Obras', 'UI.secao=null;render()');
 }
 function formItem(id){
@@ -1295,7 +1323,8 @@ function formItem(id){
     <div class="fg">${inp('data', sc.dataL||'Data', i.data, 'date')}
       ${sc.tipos?sel('tipo', sc.tipoL||'Tipo', i.tipo, sc.tipos):''}
       ${sc.status?sel('status','Situação', i.status, sc.status):''}
-      ${sc.valor?inp('valor','Valor (R$)', i.valor?dec(i.valor):'', 'text','0,00'):''}
+      ${sc.valor?inp('valor', sc.valorL||'Valor (R$)', i.valor?dec(i.valor):'', 'text','0,00'):''}
+      ${sc.receb?inp('valor_recebido','Valor recebido (R$)', i.valor_recebido?dec(i.valor_recebido):'', 'text','0,00')+inp('data_recebimento','Data do recebimento', i.data_recebimento, 'date'):''}
       ${sc.qtd?inp('quantidade','Quantidade', i.quantidade?dec(i.quantidade,2):'')+inp('unidade','Unidade', i.unidade,'text','m², m³, un…'):''}
       ${inp('responsavel','Responsável', i.responsavel)}</div>
     ${txt('descricao', sc.k==='diario'?'Ocorrências, serviços do dia, efetivo':'Descrição / observações', i.descricao)}
@@ -1308,6 +1337,7 @@ function formItem(id){
   async fd => {
     if (sc.valor) { const n = num(fd.valor); fd.valor = n===null?'':String(n); }
     if (sc.qtd) { const n = num(fd.quantidade); fd.quantidade = n===null?'':String(n); }
+    if (sc.receb) { const n = num(fd.valor_recebido); fd.valor_recebido = n===null?'':String(n); if (fd.status==='Paga' && !fd.valor_recebido) fd.valor_recebido = fd.valor; }
     fd.obra_id = obraId; fd.secao = sc.k; if (id) fd.id = id;
     const r = await save('ObraItens', fd);
     for (let k=0;k<pendentes.length;k++){
@@ -1349,13 +1379,15 @@ function masterView(){
     return `<div class="usr ${ativo?'':'off'}">
       <div class="row" onclick="UI.masterEdit=${aberto?'null':`'${u.id}'`};render()" style="cursor:pointer">
         <div class="sp"><b>${esc(u.nome)}</b> ${mst?'<span class="badge b-dark">master</span>':''} ${ativo?'':'<span class="badge b-bad">desativado</span>'} ${eu?'<span class="badge b-gray">você</span>':''}
-          <div class="muted" style="font-size:12px">${mst?'acesso total':`${mods.length} setor(es) · ${obs==='*'?'todas as obras':obs.length+' obra(s)'}`}${u.ultimo_acesso?` · último acesso ${new Date(u.ultimo_acesso).toLocaleDateString('pt-BR')}`:''}</div></div>
+          <div class="muted" style="font-size:12px">${mst?'acesso total':`${mods.length} setor(es)${lista(u.leitura).filter(m=>mods.includes(m)).length?` (${lista(u.leitura).filter(m=>mods.includes(m)).length} só ver)`:''} · ${obs==='*'?'todas as obras':obs.length+' obra(s)'}`}${u.ultimo_acesso?` · último acesso ${new Date(u.ultimo_acesso).toLocaleDateString('pt-BR')}`:''}</div></div>
         <code class="cod" onclick="event.stopPropagation();navigator.clipboard.writeText('${esc(u.codigo)}').then(()=>toast('Código copiado'))" title="Copiar">${esc(u.codigo||'…')}</code>
         <span class="muted">${aberto?'▴':'▾'}</span></div>
       ${aberto?`<div class="usr-ed">
         <div class="swrow"><span>Usuário ativo</span>${sw(ativo, `mUser('${u.id}',{ativo:'${ativo?'false':'true'}'})`, eu)}</div>
         <div class="swrow"><span>Master (acesso total e a esta tela)</span>${sw(mst, `mUser('${u.id}',{master:'${mst?'false':'true'}'})`, eu)}</div>
-        ${mst?'':`<div class="ckcat">Setores</div>${SETORES.map(s=>`<div class="swrow"><span>${s.t}</span>${sw(mods.includes(s.k), `mToggle('${u.id}','modulos','${s.k}')`)}</div>`).join('')}
+        ${mst?'':`<div class="ckcat">Setores</div>${SETORES.map(s=>{ const on = mods.includes(s.k), so = lista(u.leitura).includes(s.k); return `<div class="swrow"><span>${s.t}</span><span class="row" style="gap:8px;flex-wrap:nowrap">
+          ${on?`<span class="segs"><button type="button" class="${so?'':'on'}" onclick="mLeitura('${u.id}','${s.k}',false)">Editar</button><button type="button" class="${so?'on':''}" onclick="mLeitura('${u.id}','${s.k}',true)">Só ver</button></span>`:''}
+          ${sw(on, `mToggle('${u.id}','modulos','${s.k}')`)}</span></div>`; }).join('')}
         <div class="ckcat">Obras</div>
         <div class="swrow"><span><b>Todas as obras</b> (inclui as novas)</span>${sw(obs==='*', `mUser('${u.id}',{obras:'${obs==='*'?'':'*'}'})`)}</div>
         ${obs==='*'?'':obras.map(o=>`<div class="swrow"><span>${esc(obraNome(o))}</span>${sw(obs.includes(o.id), `mToggle('${u.id}','obras','${o.id}')`)}</div>`).join('')}
@@ -1378,6 +1410,7 @@ async function mSalvar(row){
     if(k>-1) DB.Usuarios[k] = j.row; else DB.Usuarios.push(j.row); saveLocal(); render(); return j.row; }
   catch(e){ toast(e.message, true); }
 }
+function mLeitura(id, mod, so){ const u = DB.Usuarios.find(x=>x.id===id); const l = lista(u.leitura).filter(x=>x!==mod); if (so) l.push(mod); mUser(id, {leitura: l.join(',')}); }
 function mUser(id, patch){ const u = DB.Usuarios.find(x=>x.id===id); Object.assign(u, patch); render(); mSalvar(Object.assign({id}, patch)); }
 function mToggle(id, campo, val){
   const u = DB.Usuarios.find(x=>x.id===id); const l = lista(u[campo]);
@@ -1415,6 +1448,175 @@ function mostrarCodigo(u){
     <button class="btn" onclick="navigator.clipboard.writeText('${esc(u.codigo)}').then(()=>toast('Copiado'))">Copiar código</button></div></div>`;
 }
 
+/* ---------- PDF (jsPDF carregado só quando precisa) ---------- */
+function carregarScript(src){ return new Promise((ok,er)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=er; document.head.appendChild(s); }); }
+async function carregarPDF(){
+  if (window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API.autoTable) return;
+  const fontes = [
+    ['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'],
+    ['https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js','https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js']
+  ];
+  for (const [a,b] of fontes){ try { await carregarScript(a); } catch(e){ await carregarScript(b); } }
+  if (!(window.jspdf && window.jspdf.jsPDF.API.autoTable)) throw new Error('Não foi possível carregar o gerador de PDF. Verifique a internet.');
+}
+let __logo = null;
+async function logoPDF(){
+  if (__logo) return __logo;
+  try { const b = await (await fetch('logo.png')).blob(); __logo = await new Promise(ok=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.readAsDataURL(b); }); } catch(e){ __logo = ''; }
+  return __logo;
+}
+const brlP = v => { const n = num(v); return n===null ? '' : n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}).replace(/\u00a0/g,' '); };
+const semana = d => { const p = String(d||'').split('-'); if(p.length!==3) return ''; return ['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'][new Date(+p[0],+p[1]-1,+p[2]).getDay()]; };
+const nomeArq = s => String(s).replace(/[\\/:*?"<>|]/g,'-').replace(/\s+/g,' ').trim();
+async function novoPDF(titulo, sub, deitado){
+  await carregarPDF();
+  const doc = new window.jspdf.jsPDF({unit:'mm', format:'a4', orientation: deitado?'landscape':'portrait'});
+  const W = doc.internal.pageSize.getWidth();
+  const logo = await logoPDF();
+  if (logo) doc.addImage(logo, 'PNG', 14, 10, 38, 18.3);
+  doc.setFont('helvetica','bold'); doc.setFontSize(14); doc.setTextColor(37,39,42);
+  doc.text(titulo, W-14, 17, {align:'right'});
+  doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(90);
+  doc.text(doc.splitTextToSize(sub, 120), W-14, 22.5, {align:'right'});
+  doc.setDrawColor(181,26,33); doc.setLineWidth(0.8); doc.line(14, 31, W-14, 31);
+  doc.setTextColor(37,39,42);
+  return doc;
+}
+function rodapePDF(doc){
+  const n = doc.getNumberOfPages(), quando = new Date().toLocaleString('pt-BR');
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
+  for (let p=1;p<=n;p++){ doc.setPage(p); doc.setFontSize(8); doc.setTextColor(130);
+    doc.text(`Gestão ORL · ORL Construtora · gerado em ${quando} por ${ME().nome||''}`, 14, H-8);
+    doc.text(`página ${p} de ${n}`, W-14, H-8, {align:'right'}); }
+}
+function blocoResumo(doc, y, itens){
+  const w = (doc.internal.pageSize.getWidth() - 28 - (itens.length-1)*3) / itens.length;
+  itens.forEach(([rot,val,cor],k)=>{ const x = 14 + k*(w+3);
+    doc.setFillColor(246,246,247); doc.roundedRect(x, y, w, 15, 1.5, 1.5, 'F');
+    doc.setFillColor(...(cor||[181,26,33])); doc.rect(x, y, 1.2, 15, 'F');
+    doc.setFontSize(7.5); doc.setTextColor(110); doc.text(rot, x+3.5, y+5);
+    doc.setFont('helvetica','bold'); doc.setTextColor(37,39,42); let fs = 10.5; doc.setFontSize(fs); while (fs > 6.5 && doc.getTextWidth(val) > w-5){ fs -= 0.5; doc.setFontSize(fs); } doc.text(val, x+3.5, y+11.5); doc.setFont('helvetica','normal'); });
+  return y + 21;
+}
+const TAB = {theme:'grid', styles:{fontSize:8.5, cellPadding:1.8, lineColor:[225,225,225], lineWidth:0.1, textColor:[37,39,42]},
+  headStyles:{fillColor:[37,39,42], textColor:255, fontStyle:'bold'}, alternateRowStyles:{fillColor:[250,250,250]}, margin:{left:14,right:14,bottom:14}};
+const noPeriodo = (d,de,ate) => (!de || String(d||'')>=de) && (!ate || String(d||'')<=ate);
+const periodoTxt = (de,ate) => de||ate ? `Período: ${de?fmtD(de):'início'} a ${ate?fmtD(ate):'hoje'}` : 'Período: todos os lançamentos';
+
+function pdfMenu(k){
+  const o = obra(UI.obraId);
+  const hoje = new Date().toISOString().slice(0,10);
+  const corpo = k==='diario' ? `
+    <div class="f"><label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink)"><input type="radio" name="modo" value="dia" checked style="width:auto" onchange="document.getElementById('pAte').style.display='none'"> Um dia</label>
+      <label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink);margin-top:6px"><input type="radio" name="modo" value="periodo" style="width:auto" onchange="document.getElementById('pAte').style.display=''"> Vários dias (período)</label></div>
+    <div class="fg">${inp('de','Data (ou início do período)', hoje, 'date')}<div id="pAte" style="display:none">${inp('ate','Até', hoje, 'date')}</div></div>
+    <div class="f"><label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink)"><input type="checkbox" name="fotos" checked style="width:auto"> Incluir as fotos</label></div>`
+  : `<div class="fg">${inp('de','De (opcional)','','date')}${inp('ate','Até (opcional)','','date')}</div>
+     <p class="muted" style="margin:0">Deixe em branco para incluir todos os lançamentos.</p>`;
+  modal(`${k==='diario'?'Diário de obra':k==='medicoes'?'Extrato de medições':'Extrato financeiro'} · PDF`, corpo, async fd => {
+    try {
+      showBusy('Gerando PDF…');
+      if (k==='financeiro') await pdfFinanceiro(o, fd.de, fd.ate);
+      else if (k==='medicoes') await pdfMedicoes(o, fd.de, fd.ate);
+      else await pdfDiario(o, fd.de, fd.modo==='periodo' ? fd.ate : fd.de, fd.fotos==='true');
+      hideBusy();
+    } catch(e){ hideBusy(); toast(e.message, true); }
+  }, '', true);
+  const b = document.querySelector('#mf button[type=submit]'); if (b) b.textContent = 'Gerar PDF';
+}
+async function pdfFinanceiro(o, de, ate){
+  const its = DB.ObraItens.filter(i=>i.obra_id===o.id && i.secao==='financeiro' && noPeriodo(i.data,de,ate))
+    .sort((a,b)=>String(a.data).localeCompare(String(b.data)));
+  if (!its.length) throw new Error('Nenhum lançamento no período escolhido.');
+  const doc = await novoPDF('Extrato financeiro', `${obraNome(o)}\n${periodoTxt(de,ate)}`);
+  let saldo = 0, rec = 0, desp = 0, aRec = 0, aPag = 0;
+  const linhas = its.map(i=>{ const v = num(i.valor)||0, r = i.tipo==='Receita';
+    saldo += r ? v : -v; if (r) rec += v; else desp += v;
+    if (i.status==='A receber') aRec += v; if (i.status==='A pagar') aPag += v;
+    return [fmtD(i.data), (i.titulo||'') + (i.descricao?`\n${String(i.descricao).slice(0,160)}`:''), i.tipo||'', i.status||'', r?brlP(v):'', r?'':brlP(v), brlP(saldo)]; });
+  let y = blocoResumo(doc, 36, [['Receitas', brlP(rec), [30,125,58]], ['Despesas', brlP(desp)], ['Saldo', brlP(rec-desp), [37,39,42]], ['A receber', brlP(aRec), [31,95,168]], ['A pagar', brlP(aPag), [178,106,0]]]);
+  doc.autoTable(Object.assign({}, TAB, {startY:y, head:[['Data','Descrição','Tipo','Situação','Receita','Despesa','Saldo']], body:linhas,
+    foot:[['','Totais','','',brlP(rec),brlP(desp),brlP(rec-desp)]], footStyles:{fillColor:[240,240,240], textColor:[37,39,42], fontStyle:'bold'},
+    columnStyles:{0:{cellWidth:21},2:{cellWidth:17},3:{cellWidth:19},4:{halign:'right',cellWidth:24},5:{halign:'right',cellWidth:24},6:{halign:'right',cellWidth:25}}}));
+  rodapePDF(doc); doc.save(nomeArq(`Extrato financeiro - ${obraNome(o)}.pdf`));
+}
+async function pdfMedicoes(o, de, ate){
+  const todas = DB.ObraItens.filter(i=>i.obra_id===o.id && i.secao==='medicoes').sort((a,b)=>String(a.data).localeCompare(String(b.data)));
+  const its = todas.filter(i=>noPeriodo(i.data,de,ate));
+  if (!its.length) throw new Error('Nenhuma medição no período escolhido.');
+  const R = resumoMed(o, todas);
+  const doc = await novoPDF('Extrato de medições', `${obraNome(o)}${o.cliente?`\nContratante: ${o.cliente}`:''}\n${periodoTxt(de,ate)}`, true);
+  let y = blocoResumo(doc, o.cliente?40:36, [['Valor do contrato', R.contrato?brlP(R.contrato):'não informado', [37,39,42]], ['Medido acumulado', brlP(R.medido)+(R.contrato?` (${dec(R.pct,1)}%)`:''), [181,26,33]],
+    ['Recebido', brlP(R.recebido), [30,125,58]], ['A receber', brlP(R.aReceber), [31,95,168]], ['Saldo a medir', R.contrato?brlP(R.saldo):'—', [120,120,120]]]);
+  let acum = todas.filter(i=>de && String(i.data)<de).reduce((s,i)=>s+(num(i.valor)||0),0);
+  const linhas = its.map(i=>{ const v = num(i.valor)||0, rc = recebidoMed(i); acum += v;
+    return [i.titulo||'', fmtD(i.data), brlP(v), brlP(acum), R.contrato?dec(acum/R.contrato*100,1)+'%':'', brlP(rc), i.data_recebimento?fmtD(i.data_recebimento):'', brlP(v-rc), i.status||'']; });
+  const sm = (f) => its.reduce((s,i)=>s+f(i),0);
+  doc.autoTable(Object.assign({}, TAB, {startY:y, head:[['Medição','Data','Valor medido','Acumulado','% contr.','Recebido','Receb. em','A receber','Situação']], body:linhas,
+    foot:[['Totais do período','',brlP(sm(i=>num(i.valor)||0)),'','',brlP(sm(recebidoMed)),'',brlP(sm(i=>(num(i.valor)||0)-recebidoMed(i))),'']],
+    footStyles:{fillColor:[240,240,240], textColor:[37,39,42], fontStyle:'bold'},
+    columnStyles:{1:{cellWidth:22},2:{halign:'right',cellWidth:30},3:{halign:'right',cellWidth:30},4:{halign:'right',cellWidth:16},5:{halign:'right',cellWidth:30},6:{cellWidth:22},7:{halign:'right',cellWidth:30},8:{cellWidth:30}}}));
+  rodapePDF(doc); doc.save(nomeArq(`Extrato de medicoes - ${obraNome(o)}.pdf`));
+}
+async function fotoParaPDF(arqId){
+  const j = await api('getFile', {arquivo_id:arqId});
+  const img = await new Promise((ok,er)=>{ const im = new Image(); im.onload=()=>ok(im); im.onerror=er; im.src = `data:${j.mime};base64,${j.b64}`; });
+  const k = Math.min(1, 1400/Math.max(img.width,img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width*k); c.height = Math.round(img.height*k);
+  const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0,0,c.width,c.height); cx.drawImage(img,0,0,c.width,c.height);
+  return {data: c.toDataURL('image/jpeg',0.8), w:c.width, h:c.height};
+}
+async function pdfDiario(o, de, ate, comFotos){
+  if (ate && de && ate < de) [de, ate] = [ate, de];
+  const its = DB.ObraItens.filter(i=>i.obra_id===o.id && i.secao==='diario' && noPeriodo(i.data,de,ate))
+    .sort((a,b)=>String(a.data).localeCompare(String(b.data)) || String(a.criado_em).localeCompare(String(b.criado_em)));
+  if (!its.length) throw new Error('Nenhum registro de diário nessa data ou período.');
+  const sub = de===ate ? `${obraNome(o)}\n${fmtD(de)} (${semana(de)})` : `${obraNome(o)}\n${periodoTxt(de,ate)} · ${its.length} registro(s)`;
+  const doc = await novoPDF('Diário de obra', sub);
+  let y = 38;
+  const precisa = h => { if (y + h > 280) { doc.addPage(); y = 16; } };
+  for (let n=0; n<its.length; n++){
+    const i = its[n];
+    precisa(22);
+    doc.setFillColor(37,39,42); doc.rect(14, y, 182, 7.5, 'F');
+    doc.setTextColor(255); doc.setFont('helvetica','bold'); doc.setFontSize(10);
+    doc.text(`${fmtD(i.data)} · ${semana(i.data)}`, 16.5, y+5.2);
+    doc.setFont('helvetica','normal'); doc.text([i.tipo?`Clima: ${i.tipo}`:'', i.responsavel?`Resp.: ${i.responsavel}`:''].filter(Boolean).join('   '), 193.5, y+5.2, {align:'right'});
+    y += 11; doc.setTextColor(37,39,42);
+    if (i.titulo){ doc.setFont('helvetica','bold'); doc.setFontSize(10.5); const t = doc.splitTextToSize(i.titulo, 180); precisa(t.length*5); doc.text(t, 15, y+1); y += t.length*5 + 1; }
+    if (i.descricao){ doc.setFont('helvetica','normal'); doc.setFontSize(9.5);
+      doc.splitTextToSize(String(i.descricao), 180).forEach(l=>{ precisa(5); doc.text(l, 15, y+1); y += 4.6; }); y += 1; }
+    const arqs = DB.Arquivos.filter(a=>a.obra_item_id===i.id);
+    const fotos = arqs.filter(a=>/^image\//.test(a.mime||'')), outros = arqs.filter(a=>!/^image\//.test(a.mime||''));
+    if (comFotos && fotos.length){
+      let col = 0, alturaLinha = 0;
+      for (let f=0; f<fotos.length; f++){
+        showBusy(`Gerando PDF…<br><span class="muted">foto ${f+1} de ${fotos.length} · ${fmtD(i.data)}</span>`);
+        try {
+          const im = await fotoParaPDF(fotos[f].id);
+          const w = 88, h = Math.min(66, w * im.h / im.w), ww = h * im.w / im.h;
+          if (col===0) precisa(h + 3);
+          doc.addImage(im.data, 'JPEG', 15 + col*92 + (w-ww)/2, y + 1, ww, h);
+          alturaLinha = Math.max(alturaLinha, h);
+          col++; if (col===2){ col = 0; y += alturaLinha + 3; alturaLinha = 0; }
+        } catch(e){ /* foto não carregou: segue */ }
+      }
+      if (col) y += alturaLinha + 3;
+    } else if (fotos.length){ doc.setFontSize(8.5); doc.setTextColor(110); precisa(5); doc.text(`${fotos.length} foto(s) registrada(s) no app.`, 15, y+1); y += 5; }
+    if (outros.length){ doc.setFontSize(8.5); doc.setTextColor(110); precisa(5); doc.text('Anexos: ' + outros.map(a=>a.nome).join(', ').slice(0,180), 15, y+1); y += 5; }
+    doc.setTextColor(37,39,42); doc.setDrawColor(225); doc.setLineWidth(0.2); precisa(4); doc.line(14, y+1, 196, y+1); y += 5;
+  }
+  rodapePDF(doc);
+  doc.save(nomeArq(`Diario de obra - ${obraNome(o)} - ${de===ate?de:`${de} a ${ate}`}.pdf`));
+}
+
+/* ---------- medições: resumo do contrato ---------- */
+function recebidoMed(i){ const r = num(i.valor_recebido); if (r!==null) return r; return i.status==='Paga' ? (num(i.valor)||0) : 0; }
+function resumoMed(o, its){
+  const contrato = num(o.valor_contrato)||0, medido = its.reduce((s,i)=>s+(num(i.valor)||0),0), recebido = its.reduce((s,i)=>s+recebidoMed(i),0);
+  return {contrato, medido, recebido, aReceber: medido-recebido, saldo: contrato-medido, pct: contrato ? medido/contrato*100 : 0};
+}
+
 /* ---------- atualização automática ---------- */
 async function checarVersao(){
   try {
@@ -1434,6 +1636,14 @@ async function checarVersao(){
 render();
 if (CFG.url && CFG.token && CFG.usuario) sync(true);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+function autoSync(){
+  if (document.hidden || UI.syncing || !CFG.usuario || $('#modal').innerHTML || $('#busy')) return;
+  const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return; // não atrapalha quem está digitando
+  if (CFG.lastSync && Date.now() - new Date(CFG.lastSync).getTime() < 45000) return;
+  sync(true);
+}
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) autoSync(); });
+setInterval(autoSync, 60000);
 if (location.protocol.startsWith('http')) { checarVersao(); document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) checarVersao(); }); }
 </script>
 </body>

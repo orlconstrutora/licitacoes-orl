@@ -1,5 +1,5 @@
 {
-  "versao": "3.0.3",
+  "versao": "3.1.0",
   "data": "2026-12-18",
-  "notas": "Correção: códigos como 001 e datas não viram número na planilha."
+  "notas": "Permissão só ver por setor; Medições com contrato, recebido e a receber; extratos PDF (financeiro e medições) e diário de obra em PDF; sincronização mais rápida e automática."
 }
