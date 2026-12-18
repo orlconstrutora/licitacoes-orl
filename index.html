@@ -266,7 +266,7 @@ const CHECK_PADRAO = [
 ];
 
 /* ---------------- versão ---------------- */
-const APP_VERSAO = '3.2.0'; // manter igual em sw.js e versao.json (testes/verificar.js confere)
+const APP_VERSAO = '3.2.1'; // manter igual em sw.js e versao.json (testes/verificar.js confere)
 
 /* ---------------- estado ---------------- */
 const LS = {cfg:'orl_lic_cfg', db:'orl_lic_db'};
@@ -1207,7 +1207,7 @@ const ST_OBRA = ['Planejamento','Em andamento','Paralisada','Concluída','Arquiv
 const SECOES = [
   {k:'documentos',    t:'Documentos',      s:'Contratos e arquivos',  i:'pasta',    tipoL:'Tipo', tipos:['Contrato','Aditivo','Ordem de serviço','Alvará / licença','Correspondência','Outro']},
   {k:'projetos',      t:'Projetos',        s:'Projetos executivos',   i:'compasso', tipoL:'Disciplina', tipos:['Arquitetônico','Estrutural','Fundações','Elétrico','Hidrossanitário','Incêndio','Climatização','Outro'], status:['Em elaboração','Em revisão','Aprovado','Liberado para obra']},
-  {k:'orcamentos',    t:'Orçamentos',      s:'Custos e composições',  i:'calc',     valor:true, tipoL:'Tipo', tipos:['Orçamento','Composição','Cotação','Aditivo'], status:['Rascunho','Enviado','Aprovado','Reprovado']},
+  {k:'orcamentos',    t:'Orçamentos e Aditivos', s:'Custos, composições e aditivos',  i:'calc',     valor:true, tipoL:'Tipo', tipos:['Orçamento','Composição','Cotação','Aditivo'], status:['Rascunho','Enviado','Aprovado','Reprovado']},
   {k:'quantitativos', t:'Quantitativos',   s:'Levantamentos',         i:'regua',    qtd:true, tipoL:'Disciplina', tipos:['Civil','Estrutura','Elétrica','Hidráulica','Acabamentos','Outro']},
   {k:'arts',          t:'ARTs',            s:'Responsabilidade técnica', i:'artdoc', tipoL:'Atividade', tipos:['Execução','Projeto','Fiscalização','Laudo / parecer'], status:['A emitir','Emitida','Paga','Baixada']},
   {k:'cronograma',    t:'Cronograma',      s:'Prazos e etapas',       i:'cal',      dataL:'Prazo', status:['Não iniciada','Em andamento','Concluída','Atrasada']},

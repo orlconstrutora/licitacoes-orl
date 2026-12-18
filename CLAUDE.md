@@ -2,7 +2,7 @@
 
 App de gestão da ORL Construtora. A tela inicial mostra os setores (Diretoria, Comercial, Engenharia, Licitações, Obras, Financeiro, Administrativo) liberados para o usuário.
 - **Licitações:** módulo completo (Lei 14.133/2021): editais, checklist de habilitação, documentos com validade, índices contábeis e análise por IA.
-- **Obras:** cada obra (ex.: OBRA 001 – Reforma Comercial) tem 12 seções: Documentos, Projetos, Orçamentos, Quantitativos, ARTs, Cronograma, Materiais, Equipe, Medições, Diário de obra, Financeiro e Qualidade e SST. Os registros ficam na aba `ObraItens` e os anexos em `Arquivos`.
+- **Obras:** cada obra (ex.: OBRA 001 – Reforma Comercial) tem 12 seções: Documentos, Projetos, Orçamentos e Aditivos, Quantitativos, ARTs, Cronograma, Materiais, Equipe, Medições, Diário de obra, Financeiro e Qualidade e SST. Os registros ficam na aba `ObraItens` e os anexos em `Arquivos`.
 - **Diretoria, Comercial, Engenharia, Financeiro, Administrativo:** ainda em construção.
 - **Acesso master:** cadastro de usuários (nome + código de 6 dígitos), com setores e obras ligados ou desligados por usuário.
 
