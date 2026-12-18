@@ -266,7 +266,7 @@ const CHECK_PADRAO = [
 ];
 
 /* ---------------- versão ---------------- */
-const APP_VERSAO = '3.1.2'; // manter igual em sw.js e versao.json (testes/verificar.js confere)
+const APP_VERSAO = '3.1.3'; // manter igual em sw.js e versao.json (testes/verificar.js confere)
 
 /* ---------------- estado ---------------- */
 const LS = {cfg:'orl_lic_cfg', db:'orl_lic_db'};
@@ -678,15 +678,34 @@ function relinkCk(id){
 }
 function cicloCk(cid){ const c = DB.Checklist.find(x=>x.id===cid); const nx = c.status==='OK'?'N/A':c.status==='N/A'?'Pendente':'OK'; save('Checklist', {id:cid, status:nx}); }
 
+/* ---------- campos de valor: só números, pontos e vírgula automáticos ---------- */
+const CAMPOS_NUM = ['valor','valor_recebido','valor_contrato','valor_estimado','valor_proposta','valor_vencedor',
+  'ativo_circulante','realizavel_lp','ativo_total','passivo_circulante','passivo_nao_circulante','patrimonio_liquido','capital_social','receita_bruta',
+  'lg_min','lc_min','sg_min','pl_min_pct','capital_min_pct','garantia_proposta_pct','quantidade'];
+const fmtCentavos = dig => { dig = String(dig).replace(/\D/g,'').replace(/^0+(?=\d)/,''); if (!dig) return '';
+  return (parseInt(dig,10)/100).toLocaleString('pt-BR',{minimumFractionDigits:2, maximumFractionDigits:2}); };
+function prepararNumero(el){
+  if (!el || el.tagName!=='INPUT' || el.dataset.num || !CAMPOS_NUM.includes(el.name)) return;
+  el.dataset.num = '1'; el.type = 'text'; el.setAttribute('inputmode','numeric'); el.setAttribute('autocomplete','off');
+  if (!el.placeholder || /^[\d.,]+$/.test(el.placeholder) || /até|ex\./i.test(el.placeholder)) el.placeholder = '0,00';
+  const n = num(el.value); el.value = n===null ? '' : n.toLocaleString('pt-BR',{minimumFractionDigits:2, maximumFractionDigits:2});
+}
+document.addEventListener('input', e => {
+  const el = e.target; if (!el.dataset || !el.dataset.num) return;
+  el.value = fmtCentavos(el.value);
+  try { el.setSelectionRange(el.value.length, el.value.length); } catch(x){}
+});
+document.addEventListener('focusin', e => { const el = e.target; if (el.dataset && el.dataset.num) setTimeout(()=>{ try { el.setSelectionRange(el.value.length, el.value.length); } catch(x){} }, 0); });
+
 /* ---------- caixas de texto que crescem com o conteúdo ---------- */
 function ajustaTexto(el){
   if (!el || el.tagName!=='TEXTAREA' || el.closest('.chatin')) return;
   el.style.height = 'auto';
   el.style.height = (el.scrollHeight + 2) + 'px';
 }
-function ajustaTodos(raiz){ (raiz||document).querySelectorAll('textarea').forEach(ajustaTexto); }
+function ajustaTodos(raiz){ (raiz||document).querySelectorAll('textarea').forEach(ajustaTexto); (raiz||document).querySelectorAll('input[name]').forEach(prepararNumero); }
 document.addEventListener('input', e => ajustaTexto(e.target));
-new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType===1) requestAnimationFrame(()=>ajustaTodos(n)); })))
+new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType===1){ n.querySelectorAll && n.querySelectorAll('input[name]').forEach(prepararNumero); requestAnimationFrame(()=>ajustaTodos(n)); } })))
   .observe(document.documentElement, {childList:true, subtree:true});
 window.addEventListener('resize', ()=>ajustaTodos());
 
