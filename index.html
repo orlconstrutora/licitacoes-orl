@@ -260,7 +260,7 @@ const CHECK_PADRAO = [
 ];
 
 /* ---------------- versão ---------------- */
-const APP_VERSAO = '3.0.1'; // manter igual em sw.js e versao.json (testes/verificar.js confere)
+const APP_VERSAO = '3.0.2'; // manter igual em sw.js e versao.json (testes/verificar.js confere)
 
 /* ---------------- estado ---------------- */
 const LS = {cfg:'orl_lic_cfg', db:'orl_lic_db'};
@@ -1361,6 +1361,7 @@ function masterView(){
         ${obs==='*'?'':obras.map(o=>`<div class="swrow"><span>${esc(obraNome(o))}</span>${sw(obs.includes(o.id), `mToggle('${u.id}','obras','${o.id}')`)}</div>`).join('')}
         ${!mods.includes('obras')?'<p class="muted" style="font-size:12px;margin:4px 0 0">As obras só aparecem se o setor Obras estiver ligado.</p>':''}`}
         <div class="row" style="margin-top:12px"><button class="btn sec sm" onclick="mRenomear('${u.id}')">Renomear</button>
+          <button class="btn sec sm" onclick="mDefinirCodigo('${u.id}')">Definir código</button>
           <button class="btn sec sm" onclick="if(confirm('Gerar um novo código? O código atual deixa de funcionar.'))mNovoCodigo('${u.id}')">Gerar novo código</button>
           ${eu?'':`<button class="btn danger sm" onclick="if(confirm('Excluir ${esc(u.nome)}?')){UI.masterEdit=null;del('Usuarios','${u.id}')}">Excluir</button>`}</div></div>`:''}</div>`;
   };
@@ -1382,6 +1383,21 @@ function mToggle(id, campo, val){
   const u = DB.Usuarios.find(x=>x.id===id); const l = lista(u[campo]);
   const nv = l.includes(val) ? l.filter(x=>x!==val) : l.concat(val);
   mUser(id, {[campo]: nv.join(',')});
+}
+async function mDefinirCodigo(id){
+  const u = DB.Usuarios.find(x=>x.id===id);
+  modal(`Definir código de ${esc(u.nome)}`, `${inp('codigo','Novo código (6 dígitos)','', 'text','ex.: 123456')}
+    <p class="muted" style="margin:0">Use só números. O código antigo deixa de funcionar na hora${id===ME().id?' — e este aparelho passa a usar o novo automaticamente':''}.</p>`,
+  async fd => {
+    const c = String(fd.codigo||'').trim();
+    if (!/^\d{6}$/.test(c)) return toast('O código precisa ter exatamente 6 números.', true);
+    const r = await mSalvar({id, codigo:c});
+    if (r && r.codigo===c){
+      if (id===ME().id){ CFG.usuario = c; localStorage.setItem(LS.cfg, JSON.stringify(CFG)); }
+      toast('Código de '+u.nome+' alterado.');
+    }
+  });
+  const el = document.querySelector('#mf [name=codigo]'); if(el){ el.setAttribute('inputmode','numeric'); el.setAttribute('maxlength','6'); el.focus(); }
 }
 async function mNovoCodigo(id){ const r = await mSalvar({id, codigo:'__novo__'}); if(r) mostrarCodigo(r); }
 function mRenomear(id){ const u = DB.Usuarios.find(x=>x.id===id); const n = prompt('Nome do usuário', u.nome); if(n && n.trim()) mUser(id, {nome:n.trim()}); }

@@ -23,7 +23,7 @@ window.fetch=async(u,o)=>{const b=JSON.parse(o.body);let r={ok:true};await new P
  const me=ctx.me, A=b.action;
  if(A==='getAll'){const d={};Object.keys(__db).forEach(t=>{if(t==='Usuarios'&&!me.master)return;d[t]=JSON.parse(JSON.stringify(__db[t].filter(x=>ler(me,t,x))))});r={ok:true,ia:true,data:d,me}}
  else if(A==='ping') r={ok:true,ia:true,me};
- else if(A==='save'){ if(b.table==='Usuarios'){ if(!me.master) return {json:async()=>({ok:false,error:'Sem permissão'})}; if(!b.row.codigo||b.row.codigo==='__novo__') if(!__db.Usuarios.find(x=>x.id===b.row.id)||b.row.codigo==='__novo__') b.row.codigo=String(100000+Math.floor(Math.random()*899999)); }
+ else if(A==='save'){ if(b.table==='Usuarios'){ if(!me.master) return {json:async()=>({ok:false,error:'Sem permissão'})}; if(b.row.codigo!==undefined&&b.row.codigo!=='__novo__'&&b.row.codigo!==''&&!/^\d{6}$/.test(b.row.codigo)) return {json:async()=>({ok:false,error:'O código precisa ter exatamente 6 números.'})}; if(!b.row.codigo||b.row.codigo==='__novo__') if(!__db.Usuarios.find(x=>x.id===b.row.id)||b.row.codigo==='__novo__') b.row.codigo=String(100000+Math.floor(Math.random()*899999)); }
    r={ok:true,row:JSON.parse(JSON.stringify(sv(b.table,b.row)))} }
  else if(A==='saveMany') b.rows.forEach(x=>sv(b.table,x));
  else if(A==='delete') __db[b.table]=__db[b.table].filter(x=>x.id!==b.id);
@@ -106,7 +106,15 @@ def main():
         pg.click('#modal .x')
         pg.click('.usr:has-text("Comprador") .swrow:has-text("Licitações") .sw'); pg.wait_for_timeout(300)
         check('licitacoes' in [u for u in pg.evaluate('__db.Usuarios') if u['nome'] == 'Comprador'][0]['modulos'], 'liga setor para o usuário')
+        pg.click('.usr:has-text("Comprador") button:has-text("Definir código")'); pg.fill('#mf [name=codigo]', '12ab'); pg.click('#mf button[type=submit]'); pg.wait_for_timeout(200)
+        check([u for u in pg.evaluate('__db.Usuarios') if u['nome'] == 'Comprador'][0]['codigo'] != '12ab', 'recusa código inválido')
+        pg.click('.usr:has-text("Comprador") button:has-text("Definir código")'); pg.fill('#mf [name=codigo]', '654321'); pg.click('#mf button[type=submit]'); pg.wait_for_timeout(400)
+        check([u for u in pg.evaluate('__db.Usuarios') if u['nome'] == 'Comprador'][0]['codigo'] == '654321', 'master define código de 6 números')
         pg.click('.usr:has-text("Master") > .row'); pg.wait_for_timeout(100)
+        pg.click('.usr:has-text("você") button:has-text("Definir código")'); pg.fill('#mf [name=codigo]', '122407'); pg.click('#mf button[type=submit]'); pg.wait_for_timeout(400)
+        check(pg.evaluate('CFG.usuario') == '122407', 'ao trocar o próprio código, o aparelho continua conectado')
+        pg.click('text=Sincronizar'); pg.wait_for_timeout(400)
+        check(pg.locator('#lg_usr').count() == 0, 'segue logado após sincronizar com o código novo')
         check(pg.locator('.usr:has-text("você") .swrow:has-text("Usuário ativo") .sw').is_disabled(), 'master não desativa a si mesmo')
         # usuário restrito
         pg.click('header button[title="Configurações"]'); pg.click('button:has-text("Sair")'); pg.wait_for_timeout(200)

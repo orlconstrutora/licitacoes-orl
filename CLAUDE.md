@@ -30,7 +30,7 @@ App de gestão da ORL Construtora. A tela inicial mostra os setores (Diretoria, 
 
 ## Recursos que NÃO podem ser removidos
 - Login por URL + TOKEN + código do usuário; usuário desativado ou código trocado é desconectado na próxima sincronização.
-- Tela inicial por setores; Acesso master (usuários, códigos, setores e obras por usuário; master não pode desativar a si mesmo).
+- Tela inicial por setores; Acesso master (usuários, códigos gerados ou definidos pelo master — sempre 6 números —, setores e obras por usuário; master não pode desativar a si mesmo).
 - Obras com as 12 seções, registros com anexos/fotos e totais (Financeiro: receitas, despesas, saldo).
 - Sem exportação de backup pelo app (os dados ficam só na planilha).
 - Painel com prazos, documentos vencidos/vencendo, funil e taxa de vitória.

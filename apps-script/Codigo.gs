@@ -82,7 +82,7 @@ const TABELA_MODULO = {
 };
 
 /* Versão do backend (acompanha versao.json) */
-const VERSAO_BACKEND = '3.0.1';
+const VERSAO_BACKEND = '3.0.2';
 
 const CATS = ['Jurídica', 'Fiscal, social e trabalhista', 'Técnica', 'Econômico-financeira', 'Declarações', 'Outros'];
 
@@ -264,6 +264,7 @@ function salvarComPermissao_(u, table, row) {
 
   if (table === 'Usuarios') {
     if (!atual || row.codigo === '__novo__' || (row.codigo !== undefined && !String(row.codigo).trim())) row.codigo = novoCodigo_();
+    if (row.codigo !== undefined && !/^\d{6}$/.test(String(row.codigo))) throw new Error('O código precisa ter exatamente 6 números.');
     if (row.codigo !== undefined && read_('Usuarios').some(x => String(x.codigo) === String(row.codigo) && x.id !== row.id))
       throw new Error('Este código já está em uso por outro usuário.');
     if (!atual) { if (row.ativo === undefined) row.ativo = 'true'; if (row.master === undefined) row.master = 'false'; }
