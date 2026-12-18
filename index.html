@@ -18,7 +18,7 @@
   --r:10px;
 }
 *{box-sizing:border-box}
-html,body{margin:0;padding:0}
+html,body{margin:0;padding:0;overscroll-behavior:none}
 body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;padding-bottom:76px}
 button,input,select,textarea{font:inherit;color:inherit}
 header.top{position:sticky;top:0;z-index:20;background:#fff;color:var(--gray);padding:10px 16px;display:flex;align-items:center;gap:10px;border-bottom:3px solid var(--red);box-shadow:0 1px 6px rgba(0,0,0,.06)}
@@ -266,7 +266,7 @@ const CHECK_PADRAO = [
 ];
 
 /* ---------------- versão ---------------- */
-const APP_VERSAO = '3.1.1'; // manter igual em sw.js e versao.json (testes/verificar.js confere)
+const APP_VERSAO = '3.1.2'; // manter igual em sw.js e versao.json (testes/verificar.js confere)
 
 /* ---------------- estado ---------------- */
 const LS = {cfg:'orl_lic_cfg', db:'orl_lic_db'};
@@ -692,10 +692,11 @@ window.addEventListener('resize', ()=>ajustaTodos());
 
 /* ---------- formulários ---------- */
 function modal(title, inner, onSave, extra='', rw=false){
-  $('#modal').innerHTML = `<div class="modal" onclick="if(event.target===this)closeModal()"><div class="box">
-    <div class="hd"><h3>${title}</h3><button class="x" onclick="closeModal()">×</button></div>
+  __sujo = false;
+  $('#modal').innerHTML = `<div class="modal"><div class="box">
+    <div class="hd"><h3>${title}</h3><button class="x" title="Fechar" onclick="fecharModal()">×</button></div>
     <form id="mf" onsubmit="event.preventDefault();window.__ms()">${inner}
-    <div class="row" style="margin-top:6px">${extra}<span class="sp"></span><button type="button" class="btn sec" onclick="closeModal()">Cancelar</button><button class="btn" type="submit">Salvar</button></div></form></div></div>`;
+    <div class="row" style="margin-top:6px">${extra}<span class="sp"></span><button type="button" class="btn sec" onclick="fecharModal()">Cancelar</button><button class="btn" type="submit">Salvar</button></div></form></div></div>`;
   window.__ms = () => { const fd = {}; document.querySelectorAll('#mf [name]').forEach(el=>{ if (el.type==='radio'){ if (el.checked) fd[el.name] = el.value; return; } fd[el.name] = el.type==='checkbox' ? String(el.checked) : el.value.trim(); }); onSave(fd); closeModal(true); };
   if (UI.ro && !rw){ // modo somente leitura: mostra, mas não deixa alterar
     const f = $('#mf'); f.querySelectorAll('input,select,textarea').forEach(e=>e.disabled=true);
@@ -706,7 +707,15 @@ function modal(title, inner, onSave, extra='', rw=false){
   }
 }
 let __onClose = null;
-function closeModal(saved){ const f = __onClose; __onClose = null; $('#modal').innerHTML=''; if(f) f(!!saved); }
+let __sujo = false; // formulário com alterações não salvas
+document.addEventListener('input', e => { if (e.target.closest && e.target.closest('#mf')) __sujo = true; });
+document.addEventListener('change', e => { if (e.target.closest && e.target.closest('#mf')) __sujo = true; });
+function fecharModal(){
+  if (__sujo && !UI.ro && !confirm('Fechar sem salvar? O que foi escrito será perdido.')) return;
+  closeModal();
+}
+window.addEventListener('beforeunload', e => { if (__sujo && $('#modal').innerHTML) { e.preventDefault(); e.returnValue = ''; } });
+function closeModal(saved){ __sujo = false; const f = __onClose; __onClose = null; $('#modal').innerHTML=''; if(f) f(!!saved); }
 const inp = (n,l,v,t='text',ph='') => `<div class="f"><label>${l}</label><input name="${n}" type="${t}" value="${esc(v??'')}" placeholder="${esc(ph)}"></div>`;
 const sel = (n,l,v,opts) => `<div class="f"><label>${l}</label><select name="${n}"><option value=""></option>${opts.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select></div>`;
 const txt = (n,l,v,ph='') => `<div class="f"><label>${l}</label><textarea name="${n}" placeholder="${esc(ph)}">${esc(v??'')}</textarea></div>`;
@@ -995,7 +1004,7 @@ async function uploadLic(licId){
 
 /* ---------- nova licitação / edital ---------- */
 function novaLic(){
-  $('#modal').innerHTML = `<div class="modal" onclick="if(event.target===this)closeModal()"><div class="box">
+  $('#modal').innerHTML = `<div class="modal"><div class="box">
     <div class="hd"><h3>Nova licitação</h3><button class="x" onclick="closeModal()">×</button></div>
     <div class="choice">
       <button class="ed" onclick="closeModal();novaPorEdital()"><b>📄 Enviar o edital (PDF)</b><span class="muted">${CFG.ia?'A IA (Gemini) lê o edital, preenche órgão, prazos, valor, índices e exigências, monta o checklist e dá uma recomendação inicial.':'O PDF fica salvo na licitação. Configure a chave do Gemini para preenchimento automático.'}</span></button>
@@ -1454,7 +1463,7 @@ function mNovo(){
     const r = await mSalvar({nome: fd.nome, ativo:'true', master:'false', modulos:'', obras:''}); if(r){ UI.masterEdit = r.id; render(); mostrarCodigo(r); } });
 }
 function mostrarCodigo(u){
-  $('#modal').innerHTML = `<div class="modal" onclick="if(event.target===this)closeModal()"><div class="box" style="text-align:center">
+  $('#modal').innerHTML = `<div class="modal"><div class="box" style="text-align:center">
     <div class="hd"><h3>Código de ${esc(u.nome)}</h3><button class="x" onclick="closeModal()">×</button></div>
     <div style="font-size:38px;font-weight:800;letter-spacing:6px;margin:10px 0">${esc(u.codigo)}</div>
     <p class="muted">Envie para a pessoa junto com o endereço do app, a URL e o token. Ela digita esse código na tela de conexão.</p>

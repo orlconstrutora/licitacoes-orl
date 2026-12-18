@@ -1,5 +1,5 @@
 {
-  "versao": "3.1.1",
+  "versao": "3.1.2",
   "data": "2026-12-18",
-  "notas": "Caixas de descrição/observações crescem conforme o texto (sem precisar arrastar)."
+  "notas": "Formulários só fecham no X ou Cancelar (com aviso se houver texto não salvo); celular não recarrega ao puxar a tela para baixo."
 }
