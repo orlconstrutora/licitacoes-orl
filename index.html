@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ORL Licitações</title>
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --red:#b51a21; --red-d:#8c1018; --red-l:#fdecef;
+  --ink:#1f1f1f; --gray:#25272a; --gray-2:#4a4a4a; --mut:#6b6b6b;
+  --line:#e3e3e3; --bg:#f4f4f5; --card:#fff;
+  --ok:#1e7d3a; --ok-l:#e7f5ec; --warn:#b26a00; --warn-l:#fff4e0; --bad:#b51a21; --bad-l:#fdecef;
+  --blue:#1f5fa8; --blue-l:#e8f0fa;
+  --r:10px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;padding-bottom:76px}
+button,input,select,textarea{font:inherit;color:inherit}
+header.top{position:sticky;top:0;z-index:20;background:#fff;color:var(--gray);padding:10px 16px;display:flex;align-items:center;gap:10px;border-bottom:3px solid var(--red);box-shadow:0 1px 6px rgba(0,0,0,.06)}
+header.top img{height:34px;width:auto;display:block}
+header.top .logo{width:30px;height:30px;border-radius:6px;background:var(--red);display:grid;place-items:center;font-weight:800;font-size:13px;letter-spacing:.5px}
+header.top h1{font-size:15px;margin:0;font-weight:700;flex:1;color:var(--gray);border-left:2px solid var(--line);padding-left:10px;text-transform:uppercase;letter-spacing:.6px}
+header.top .sync{font-size:12px;background:#fff;border:1px solid #cfcfcf;color:var(--gray);border-radius:20px;padding:4px 10px;cursor:pointer}
+.spin.dk{border-color:var(--red);border-top-color:transparent}
+main{max-width:1100px;margin:0 auto;padding:16px}
+nav.bottom{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+nav.bottom button{flex:1;background:none;border:0;padding:9px 4px 8px;font-size:11px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+nav.bottom button svg{width:22px;height:22px}
+nav.bottom button.on{color:var(--red);font-weight:600}
+h2{font-size:19px;margin:4px 0 14px}
+h3{font-size:15px;margin:0 0 10px;color:var(--gray-2);text-transform:uppercase;letter-spacing:.4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:14px}
+.grid{display:grid;gap:12px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;border-left:4px solid var(--red)}
+.kpi .v{font-size:22px;font-weight:800}
+.kpi .l{font-size:12px;color:var(--mut)}
+.two{grid-template-columns:1fr}
+@media(min-width:820px){.two{grid-template-columns:1fr 1fr}}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+.btn{background:var(--red);color:#fff;border:0;border-radius:8px;padding:9px 14px;font-weight:600;cursor:pointer}
+.btn:hover{background:var(--red-d)}
+.btn.sec{background:#fff;color:var(--gray);border:1px solid #cfcfcf}
+.btn.sec:hover{background:#f2f2f2}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn.ghost{background:none;color:var(--red);padding:6px 8px}
+.btn.danger{background:#fff;color:var(--bad);border:1px solid var(--bad)}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid #cfcfcf;border-radius:8px;background:#fff}
+textarea{min-height:70px;resize:vertical}
+label{font-size:12px;color:var(--mut);display:block;margin-bottom:4px;font-weight:600}
+.f{margin-bottom:10px}
+.fg{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.fs{border:1px solid var(--line);border-radius:8px;padding:12px;margin:0 0 12px}
+.fs legend{font-size:12px;font-weight:700;color:var(--red);padding:0 6px;text-transform:uppercase}
+.list .it{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.list .it:last-child{border-bottom:0}
+.it .main{flex:1;min-width:0}
+.it .t{font-weight:600}
+.it .s{font-size:13px;color:var(--mut);margin-top:2px;overflow:hidden;text-overflow:ellipsis}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:20px;white-space:nowrap;background:#eee;color:#444}
+.b-ok{background:var(--ok-l);color:var(--ok)} .b-warn{background:var(--warn-l);color:var(--warn)}
+.b-bad{background:var(--bad-l);color:var(--bad)} .b-blue{background:var(--blue-l);color:var(--blue)}
+.b-gray{background:#eee;color:#555} .b-dark{background:var(--gray);color:#fff}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto}
+.tabs button{background:none;border:0;padding:9px 12px;cursor:pointer;color:var(--mut);border-bottom:3px solid transparent;white-space:nowrap;font-weight:600}
+.tabs button.on{color:var(--red);border-color:var(--red)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px}
+.chip{border:1px solid #cfcfcf;background:#fff;border-radius:20px;padding:5px 11px;font-size:13px;white-space:nowrap;cursor:pointer}
+.chip.on{background:var(--gray);border-color:var(--gray);color:#fff}
+.bar{height:8px;background:#eee;border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--red)}
+.funnel .fr{display:grid;grid-template-columns:130px 1fr 34px;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+.muted{color:var(--mut);font-size:13px}
+.empty{text-align:center;color:var(--mut);padding:24px 10px;font-size:14px}
+.ck{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.ck:last-child{border-bottom:0}
+.ck .st{width:30px;height:30px;border-radius:50%;border:2px solid #bbb;background:#fff;flex:none;cursor:pointer;display:grid;place-items:center;font-weight:800;font-size:13px}
+.ck .st.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.ck .st.na{background:#ddd;border-color:#ddd;color:#666}
+.ck .main{flex:1;min-width:0}
+.ckcat{font-size:12px;font-weight:800;color:var(--red);text-transform:uppercase;margin:14px 0 2px;letter-spacing:.4px}
+table.tb{width:100%;border-collapse:collapse;font-size:14px}
+.tb th,.tb td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+.tb th{font-size:12px;color:var(--mut);text-transform:uppercase}
+.tb td.n,.tb th.n{text-align:right}
+.ix{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.ix .box{border:1px solid var(--line);border-radius:8px;padding:10px;text-align:center}
+.ix .box .v{font-size:22px;font-weight:800}
+.ix .box .l{font-size:12px;color:var(--mut)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+@media(min-width:700px){.modal{align-items:center}}
+.modal .box{background:#fff;width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:14px 14px 0 0;padding:16px}
+@media(min-width:700px){.modal .box{border-radius:14px}}
+.modal .hd{display:flex;align-items:center;margin-bottom:12px}
+.modal .hd h3{margin:0;flex:1;color:var(--ink);text-transform:none;font-size:17px;letter-spacing:0}
+.x{background:none;border:0;font-size:24px;cursor:pointer;color:var(--mut);line-height:1}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--gray);color:#fff;padding:10px 16px;border-radius:8px;z-index:60;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.toast.err{background:var(--bad)}
+.login{max-width:420px;margin:8vh auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px;border-top:5px solid var(--red)}
+.login h2{margin-top:0}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:6px 10px;font-size:14px}
+.kv dt{color:var(--mut)} .kv dd{margin:0;font-weight:500;word-break:break-word}
+a{color:var(--blue)}
+.hide{display:none!important}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid #fff;border-top-color:transparent;border-radius:50%;animation:s .8s linear infinite;vertical-align:-1px}
+@keyframes s{to{transform:rotate(360deg)}}
+.search{margin-bottom:10px}
+/* v2 */
+.busy{position:fixed;inset:0;background:rgba(20,20,20,.6);z-index:80;display:grid;place-items:center}
+.busy .bx{background:#fff;border-radius:14px;padding:22px;max-width:360px;width:88%;text-align:center}
+.busy .spin2{width:38px;height:38px;border:4px solid #eee;border-top-color:var(--red);border-radius:50%;animation:s .9s linear infinite;margin:0 auto 12px}
+.ai{border-left:4px solid #6b4fbb}
+.ai h3{color:#5a3fa8}
+.b-ai{background:#efe9fb;color:#5a3fa8}
+.md p{margin:.45em 0}.md ul,.md ol{margin:.4em 0;padding-left:1.3em}.md li{margin:.2em 0}
+.md h4{margin:.8em 0 .3em;font-size:15px}.md code{background:#f2f2f2;padding:1px 4px;border-radius:4px}
+.chat{display:flex;flex-direction:column;gap:10px;margin-bottom:10px}
+.msg{max-width:92%;padding:10px 12px;border-radius:12px;font-size:14px;line-height:1.45}
+.msg.user{align-self:flex-end;background:var(--gray);color:#fff;border-bottom-right-radius:4px;white-space:pre-wrap}
+.msg.assistant{align-self:flex-start;background:#f6f3fd;border:1px solid #e4dcf6;border-bottom-left-radius:4px}
+.msg .cp{font-size:12px;color:#6b4fbb;background:none;border:0;cursor:pointer;padding:4px 0 0}
+.chatin{display:flex;gap:8px;align-items:flex-end}
+.chatin textarea{min-height:44px;max-height:160px}
+.drop{border:2px dashed #cfcfcf;border-radius:10px;padding:14px;text-align:center;cursor:pointer;color:var(--mut);background:#fafafa}
+.drop:hover{border-color:var(--red);color:var(--red)}
+.info{background:#f6f3fd;border:1px solid #e4dcf6;border-radius:8px;padding:10px 12px;font-size:13px;margin-bottom:10px}
+.file{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.file:last-child{border-bottom:0}
+.file .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.choice{display:grid;gap:10px}
+.choice button{text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:14px;cursor:pointer}
+.choice button:hover{border-color:var(--red)}
+.choice b{display:block;font-size:15px;margin-bottom:3px}
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+<div id="modal"></div>
+
+<script>
+/* =========================================================
+   ORL Licitações — PWA (GitHub Pages) + Apps Script backend
+   ========================================================= */
+
+const STATUS = [
+  {k:'Triagem',          c:'b-gray'},
+  {k:'Em análise',       c:'b-blue'},
+  {k:'Preparando docs',  c:'b-warn'},
+  {k:'Proposta enviada', c:'b-blue'},
+  {k:'Em disputa',       c:'b-dark'},
+  {k:'Habilitação',      c:'b-warn'},
+  {k:'Recurso',          c:'b-warn'},
+  {k:'Vencida',          c:'b-ok'},
+  {k:'Perdida',          c:'b-bad'},
+  {k:'Desistência',      c:'b-gray'},
+  {k:'Arquivada',        c:'b-gray'}
+];
+const ATIVOS = ['Triagem','Em análise','Preparando docs','Proposta enviada','Em disputa','Habilitação','Recurso'];
+const MODALIDADES = ['Concorrência','Pregão','Dispensa eletrônica','Dispensa','Inexigibilidade','Diálogo competitivo','Concurso','Leilão','Credenciamento','Tomada de preços (lei antiga)','Convite (lei antiga)','Cotação privada'];
+const CRITERIOS = ['Menor preço','Maior desconto','Técnica e preço','Melhor técnica ou conteúdo artístico','Maior retorno econômico','Maior lance'];
+const REGIMES = ['Empreitada por preço unitário','Empreitada por preço global','Empreitada integral','Contratação por tarefa','Contratação integrada','Contratação semi-integrada','Fornecimento e prestação de serviço associado'];
+const CATS = ['Jurídica','Fiscal, social e trabalhista','Técnica','Econômico-financeira','Declarações','Outros'];
+
+/* Documentos padrão da ORL (base para habilitação) — Lei 14.133/2021, arts. 62 a 70 */
+const DOCS_PADRAO = [
+  ['Jurídica','Contrato social consolidado (última alteração JUCERJA)',true],
+  ['Jurídica','Certidão simplificada JUCERJA',false],
+  ['Jurídica','Documentos pessoais dos sócios/administradores',true],
+  ['Fiscal, social e trabalhista','Cartão CNPJ',true],
+  ['Fiscal, social e trabalhista','Inscrição municipal (Niterói)',true],
+  ['Fiscal, social e trabalhista','Inscrição estadual ou declaração de isenção',true],
+  ['Fiscal, social e trabalhista','CND conjunta RFB/PGFN (tributos federais e dívida ativa da União)',false],
+  ['Fiscal, social e trabalhista','CND estadual (SEFAZ-RJ)',false],
+  ['Fiscal, social e trabalhista','CND dívida ativa estadual (PGE-RJ)',false],
+  ['Fiscal, social e trabalhista','CND municipal (Niterói)',false],
+  ['Fiscal, social e trabalhista','CRF — FGTS (Caixa)',false],
+  ['Fiscal, social e trabalhista','CNDT — Débitos trabalhistas (TST)',false],
+  ['Técnica','Certidão de registro e quitação PJ — CREA-RJ',false],
+  ['Técnica','Certidão de registro e quitação PF — Responsável técnico (CREA)',false],
+  ['Técnica','CATs com registro de atestado — Responsável técnico',true],
+  ['Técnica','Atestados de capacidade técnico-operacional da empresa',true],
+  ['Técnica','Comprovação de vínculo do RT (contrato social / contrato de prestação)',true],
+  ['Econômico-financeira','Balanço patrimonial e DRE — último exercício',true],
+  ['Econômico-financeira','Balanço patrimonial e DRE — penúltimo exercício',true],
+  ['Econômico-financeira','Certidão negativa de falência e recuperação judicial',false],
+  ['Econômico-financeira','Termo de abertura/encerramento do livro diário (SPED/JUCERJA)',true],
+  ['Outros','SICAF — cadastro e níveis válidos',false],
+  ['Outros','CRC — Certificado de Registro Cadastral (estados/municípios)',false],
+  ['Outros','Certidão de enquadramento ME/EPP (JUCERJA)',false]
+];
+
+/* Checklist-modelo por licitação. m = palavras para vincular automaticamente ao documento */
+const CHECK_PADRAO = [
+  ['Jurídica','Ato constitutivo / contrato social consolidado','Art. 66','contrato social'],
+  ['Jurídica','Documento dos sócios/administradores','Art. 66','sócios'],
+  ['Fiscal, social e trabalhista','Inscrição no CNPJ','Art. 68, I','cartão cnpj'],
+  ['Fiscal, social e trabalhista','Inscrição estadual/municipal','Art. 68, II','inscrição municipal'],
+  ['Fiscal, social e trabalhista','Regularidade Fazenda Federal e Dívida Ativa da União','Art. 68, III','rfb/pgfn'],
+  ['Fiscal, social e trabalhista','Regularidade Fazenda Estadual','Art. 68, III','sefaz'],
+  ['Fiscal, social e trabalhista','Regularidade Fazenda Municipal','Art. 68, III','cnd municipal'],
+  ['Fiscal, social e trabalhista','Regularidade FGTS (CRF)','Art. 68, IV','fgts'],
+  ['Fiscal, social e trabalhista','Regularidade trabalhista (CNDT)','Art. 68, V','cndt'],
+  ['Técnica','Registro da empresa no CREA','Art. 67, V','registro e quitação pj'],
+  ['Técnica','Registro do responsável técnico no CREA','Art. 67, V','registro e quitação pf'],
+  ['Técnica','Capacidade técnico-profissional (CAT do RT nas parcelas de maior relevância)','Art. 67, I','cat'],
+  ['Técnica','Capacidade técnico-operacional (atestados da empresa)','Art. 67, II','atestados de capacidade'],
+  ['Técnica','Vínculo do responsável técnico','Art. 67, I','vínculo'],
+  ['Técnica','Indicação de equipe, instalações e equipamentos','Art. 67, III',''],
+  ['Técnica','Atestado de visita técnica ou declaração de conhecimento do local','Art. 63, §§2º e 3º',''],
+  ['Econômico-financeira','Balanço patrimonial e DRE dos 2 últimos exercícios','Art. 69, I','balanço'],
+  ['Econômico-financeira','Índices contábeis exigidos (LG, LC, SG)','Art. 69, §§1º e 5º',''],
+  ['Econômico-financeira','Capital social ou patrimônio líquido mínimo','Art. 69, §4º',''],
+  ['Econômico-financeira','Certidão negativa de falência','Art. 69, II','falência'],
+  ['Declarações','Declaração de cumprimento dos requisitos de habilitação','Art. 63, I',''],
+  ['Declarações','Declaração de reserva de cargos (PcD e reabilitados)','Art. 63, IV',''],
+  ['Declarações','Declaração de que a proposta abrange custos trabalhistas','Art. 63, §1º',''],
+  ['Declarações','Declaração de não emprego de menor (art. 7º, XXXIII, CF)','Art. 68, VI',''],
+  ['Declarações','Declaração de enquadramento ME/EPP (LC 123/2006)','Art. 4º',''],
+  ['Outros','Garantia de proposta (se exigida)','Art. 58',''],
+  ['Outros','Proposta de preços + planilha orçamentária + composição do BDI','Edital',''],
+  ['Outros','Cronograma físico-financeiro','Edital','']
+];
+
+/* ---------------- versão ---------------- */
+const APP_VERSAO = '2.0.0'; // manter igual em sw.js e versao.json (testes/verificar.js confere)
+
+/* ---------------- estado ---------------- */
+const LS = {cfg:'orl_lic_cfg', db:'orl_lic_db'};
+let CFG = JSON.parse(localStorage.getItem(LS.cfg) || '{}');
+let DB = JSON.parse(localStorage.getItem(LS.db) || 'null') || {Licitacoes:[],Documentos:[],Checklist:[],Balancos:[],Arquivos:[],Historico:[],Diario:[]};
+let UI = {view:'painel', licId:null, licTab:'dados', filtro:'Ativas', busca:'', docCat:'Todas', syncing:false};
+
+/* ---------------- utilidades ---------------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function num(v){
+  if (v === null || v === undefined || v === '') return null;
+  if (typeof v === 'number') return v;
+  let s = String(v).trim().replace(/[R$\s%]/g,'');
+  if (s.includes(',')) s = s.replace(/\./g,'').replace(',', '.');
+  const n = parseFloat(s); return isNaN(n) ? null : n;
+}
+const brl = v => { const n = num(v); return n === null ? '—' : n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); };
+const dec = (v,d=2) => { const n = num(v); return n === null ? '—' : n.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}); };
+const fmtD = d => { if(!d) return '—'; const p = String(d).split('-'); return p.length===3 ? `${p[2]}/${p[1]}/${p[0]}` : esc(d); };
+function today0(){ const t = new Date(); t.setHours(0,0,0,0); return t; }
+function dias(d){ if(!d) return null; const p = String(d).split('-'); if(p.length!==3) return null; return Math.round((new Date(+p[0],+p[1]-1,+p[2]) - today0())/86400000); }
+const statusCls = s => (STATUS.find(x=>x.k===s)||{c:'b-gray'}).c;
+const uid = () => Math.random().toString(36).slice(2,8) + Date.now().toString(36);
+function toast(msg, err){ const t = document.createElement('div'); t.className = 'toast'+(err?' err':''); t.textContent = msg; document.body.appendChild(t); setTimeout(()=>t.remove(), err?4500:2200); }
+function saveLocal(){ localStorage.setItem(LS.db, JSON.stringify(DB)); }
+const lic = id => DB.Licitacoes.find(l=>l.id===id);
+const doc = id => DB.Documentos.find(d=>d.id===id);
+
+function docStatus(d, ref){
+  if (!d) return {c:'b-gray', t:'sem documento'};
+  if (String(d.sem_validade)==='true') return {c:'b-ok', t:'sem validade'};
+  if (!d.validade) return {c:'b-gray', t:'sem data'};
+  const n = dias(d.validade);
+  if (n < 0) return {c:'b-bad', t:`vencido há ${-n}d`};
+  if (ref){ const r = dias(ref); if (r !== null && r >= 0 && n < r) return {c:'b-bad', t:'vence antes da sessão'}; }
+  if (n <= 15) return {c:'b-warn', t:`vence em ${n}d`};
+  return {c:'b-ok', t:`válido até ${fmtD(d.validade)}`};
+}
+
+/* ---------------- API ---------------- */
+async function api(action, payload={}){
+  if (!CFG.url || !CFG.token) throw new Error('App não conectado');
+  const r = await fetch(CFG.url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body: JSON.stringify(Object.assign({token:CFG.token, action}, payload))});
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || 'Erro no servidor');
+  return j;
+}
+async function sync(silent){
+  UI.syncing = true; renderTop();
+  try {
+    const j = await api('getAll');
+    DB = Object.assign({Licitacoes:[],Documentos:[],Checklist:[],Balancos:[],Arquivos:[],Historico:[],Diario:[]}, j.data);
+    saveLocal(); CFG.lastSync = new Date().toISOString(); if('ia' in j) CFG.ia = !!j.ia; localStorage.setItem(LS.cfg, JSON.stringify(CFG));
+    if(!silent) toast('Sincronizado');
+  } catch(e){ toast('Falha ao sincronizar: '+e.message, true); }
+  UI.syncing = false; render();
+}
+async function save(table, row){
+  const isNew = !row.id; if (isNew) row.id = uid();
+  const arr = DB[table]; const i = arr.findIndex(x=>x.id===row.id);
+  if (i>-1) arr[i] = Object.assign({}, arr[i], row); else arr.push(row);
+  saveLocal(); render();
+  try { const j = await api('save', {table, row}); const k = arr.findIndex(x=>x.id===row.id); if(k>-1) arr[k] = j.row; saveLocal(); }
+  catch(e){ toast('Não salvou no servidor: '+e.message, true); }
+  return row;
+}
+async function saveMany(table, rows){
+  rows.forEach(r=>{ if(!r.id) r.id = uid(); DB[table].push(r); });
+  saveLocal(); render();
+  try { await api('saveMany', {table, rows}); } catch(e){ toast('Não salvou no servidor: '+e.message, true); }
+}
+async function del(table, id){
+  DB[table] = DB[table].filter(x=>x.id!==id); saveLocal(); render();
+  try { await api('delete', {table, id}); } catch(e){ toast('Não excluiu no servidor: '+e.message, true); }
+}
+async function delWhere(table, field, value){
+  DB[table] = DB[table].filter(x=>String(x[field])!==String(value)); saveLocal();
+  try { await api('deleteWhere', {table, field, value}); } catch(e){ toast('Erro: '+e.message, true); }
+}
+function logHist(licitacao_id, evento){
+  const d = new Date(); const data = d.toISOString().slice(0,10);
+  save('Historico', {licitacao_id, data, evento});
+}
+
+/* ---------------- índices ---------------- */
+function indices(b){
+  if(!b) return null;
+  const ac=num(b.ativo_circulante)||0, rlp=num(b.realizavel_lp)||0, at=num(b.ativo_total)||0;
+  const pc=num(b.passivo_circulante)||0, pnc=num(b.passivo_nao_circulante)||0;
+  const pl=num(b.patrimonio_liquido), cs=num(b.capital_social);
+  const exig = pc+pnc;
+  return {
+    LG: exig ? (ac+rlp)/exig : null,
+    LC: pc ? ac/pc : null,
+    SG: exig ? at/exig : null,
+    PL: pl, CS: cs, CCL: ac-pc
+  };
+}
+function balancoAtual(){
+  return [...DB.Balancos].sort((a,b)=>String(b.exercicio).localeCompare(String(a.exercicio)))[0] || null;
+}
+function avaliaEcon(l){
+  const b = balancoAtual(); const ix = indices(b); const out = [];
+  if(!ix) return {itens:[], ok:null, b:null};
+  const chk = (nome, valor, min) => { const m = num(min); if(m===null) return;
+    out.push({nome, valor: valor===null?'—':dec(valor), req:'≥ '+dec(m), ok: valor!==null && valor >= m}); };
+  chk('Liquidez Geral (LG)', ix.LG, l.lg_min);
+  chk('Liquidez Corrente (LC)', ix.LC, l.lc_min);
+  chk('Solvência Geral (SG)', ix.SG, l.sg_min);
+  const ve = num(l.valor_estimado);
+  const pp = num(l.pl_min_pct);
+  if (pp!==null && ve!==null){ const req = ve*pp/100; out.push({nome:`Patrimônio líquido (${dec(pp,1)}% do estimado)`, valor:brl(ix.PL), req:'≥ '+brl(req), ok: ix.PL!==null && ix.PL>=req}); }
+  const cp = num(l.capital_min_pct);
+  if (cp!==null && ve!==null){ const req = ve*cp/100; out.push({nome:`Capital social (${dec(cp,1)}% do estimado)`, valor:brl(ix.CS), req:'≥ '+brl(req), ok: ix.CS!==null && ix.CS>=req}); }
+  return {itens:out, ok: out.length ? out.every(x=>x.ok) : null, b, ix};
+}
+
+/* ---------------- render ---------------- */
+const ICONS = {
+  painel:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>',
+  licitacoes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>',
+  claude:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>',
+  documentos:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+  indices:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>',
+  config:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
+};
+
+function render(){
+  if (!CFG.url || !CFG.token){ $('#app').innerHTML = loginView(); return; }
+  const v = UI.view;
+  let body = '';
+  if (v==='painel') body = painelView();
+  else if (v==='licitacoes') body = UI.licId ? licDetalheView() : licListaView();
+  else if (v==='documentos') body = docsView();
+  else if (v==='indices') body = indicesView();
+  else if (v==='config') body = configView();
+  else if (v==='claude') body = claudeView();
+  $('#app').innerHTML = `
+    <header class="top"><img src="logo.png" alt="ORL Construtora"><h1>Licitações</h1>
+      <button class="sync" onclick="sync()">${UI.syncing?'<span class="spin dk"></span>':'↻'} Sincronizar</button>
+      <button class="sync" style="padding:4px 8px" title="Configurações" onclick="go('config')">⚙</button></header>
+    <main>${body}</main>
+    <nav class="bottom">${[['painel','Painel'],['licitacoes','Licitações'],['documentos','Documentos'],['indices','Índices'],['claude','Claude']]
+      .map(([k,t])=>`<button class="${v===k?'on':''}" onclick="go('${k}')">${ICONS[k]}${t}</button>`).join('')}</nav>`;
+}
+function renderTop(){ const b = document.querySelector('.sync'); if(b) b.innerHTML = (UI.syncing?'<span class="spin dk"></span>':'↻')+' Sincronizar'; }
+function go(v){ UI.view = v; UI.licId = null; window.scrollTo(0,0); render(); }
+
+/* ---------- login ---------- */
+function loginView(){
+  return `<div class="login">
+    <div style="text-align:center;margin-bottom:16px"><img src="logo.png" alt="ORL Construtora" style="width:220px;max-width:70%">
+    <h2 style="margin:12px 0 2px">Licitações</h2><div class="muted">Conectar ao backend (Apps Script)</div></div>
+    <div class="f"><label>URL do App da Web (termina em /exec)</label><input id="lg_url" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(CFG.url||'')}"></div>
+    <div class="f"><label>Token</label><input id="lg_tok" type="password" value="${esc(CFG.token||'')}"></div>
+    <button class="btn" style="width:100%" onclick="conectar()">Conectar</button>
+    <p class="muted" style="margin-bottom:0">A URL e o token ficam salvos só neste aparelho.</p></div>`;
+}
+async function conectar(){
+  const url = $('#lg_url').value.trim(), token = $('#lg_tok').value.trim();
+  if(!url || !token) return toast('Informe URL e token', true);
+  CFG = {url, token};
+  try { const pg = await api('ping'); CFG.ia = !!pg.ia; localStorage.setItem(LS.cfg, JSON.stringify(CFG)); toast('Conectado'); UI.view='painel'; render(); sync(true); }
+  catch(e){ CFG = {}; toast('Não conectou: '+e.message, true); }
+}
+
+/* ---------- painel ---------- */
+function prazos(){
+  const out = [];
+  DB.Licitacoes.filter(l=>ATIVOS.includes(l.status)).forEach(l=>{
+    [['data_sessao','Sessão pública'],['data_impugnacao','Limite p/ impugnação'],['data_esclarecimento','Limite p/ esclarecimento'],['data_visita','Visita técnica']]
+    .forEach(([f,t])=>{ const n = dias(l[f]); if(n!==null && n>=0) out.push({l, t, d:l[f], n, h: f==='data_sessao'?l.hora_sessao:''}); });
+  });
+  return out.sort((a,b)=>a.n-b.n);
+}
+function painelView(){
+  const ativas = DB.Licitacoes.filter(l=>ATIVOS.includes(l.status));
+  const valor = ativas.reduce((s,l)=>s+(num(l.valor_estimado)||0),0);
+  const pz = prazos();
+  const sess30 = pz.filter(p=>p.t==='Sessão pública' && p.n<=30).length;
+  const docsAt = DB.Documentos.map(d=>({d, s:docStatus(d)})).filter(x=>x.s.c==='b-bad'||x.s.c==='b-warn')
+    .sort((a,b)=>(dias(a.d.validade)??9e9)-(dias(b.d.validade)??9e9));
+  const venc = DB.Licitacoes.filter(l=>l.status==='Vencida');
+  const fin = DB.Licitacoes.filter(l=>['Vencida','Perdida'].includes(l.status)).length;
+  const taxa = fin ? Math.round(venc.length/fin*100) : null;
+  const maxC = Math.max(1, ...STATUS.map(s=>DB.Licitacoes.filter(l=>l.status===s.k).length));
+  const ec = balancoAtual() ? indices(balancoAtual()) : null;
+
+  return `
+  <h2>Painel</h2>
+  <div class="grid kpis" style="margin-bottom:14px">
+    <div class="kpi"><div class="v">${ativas.length}</div><div class="l">Licitações em andamento</div></div>
+    <div class="kpi"><div class="v" style="font-size:18px">${brl(valor)}</div><div class="l">Valor estimado em andamento</div></div>
+    <div class="kpi"><div class="v">${sess30}</div><div class="l">Sessões nos próximos 30 dias</div></div>
+    <div class="kpi" style="border-left-color:${docsAt.length?'var(--warn)':'var(--ok)'}"><div class="v">${docsAt.length}</div><div class="l">Documentos vencidos ou vencendo</div></div>
+    <div class="kpi" style="border-left-color:var(--ok)"><div class="v">${taxa===null?'—':taxa+'%'}</div><div class="l">Taxa de vitória (${venc.length} de ${fin})</div></div>
+  </div>
+  <div class="grid two">
+    <div class="card"><h3>Próximos prazos</h3>
+      ${pz.length ? `<div class="list">${pz.slice(0,10).map(p=>`
+        <div class="it" onclick="abrirLic('${p.l.id}')">
+          <div class="main"><div class="t">${esc(p.t)} · ${fmtD(p.d)}${p.h?' às '+esc(p.h):''}</div>
+          <div class="s">${esc(p.l.orgao)} ${esc(p.l.numero)} — ${esc(p.l.objeto)}</div></div>
+          <span class="badge ${p.n<=3?'b-bad':p.n<=7?'b-warn':'b-blue'}">${p.n===0?'hoje':p.n+'d'}</span></div>`).join('')}</div>`
+        : '<div class="empty">Nenhum prazo futuro nas licitações em andamento.</div>'}
+    </div>
+    <div class="card"><h3>Documentos que pedem atenção</h3>
+      ${docsAt.length ? `<div class="list">${docsAt.slice(0,10).map(x=>`
+        <div class="it" onclick="formDoc('${x.d.id}')"><div class="main"><div class="t">${esc(x.d.nome)}</div><div class="s">${esc(x.d.categoria)}</div></div>
+        <span class="badge ${x.s.c}">${x.s.t}</span></div>`).join('')}</div>`
+        : `<div class="empty">${DB.Documentos.length?'Todos os documentos com validade em dia.':'Nenhum documento cadastrado. Vá em Documentos › Carregar lista padrão.'}</div>`}
+    </div>
+    <div class="card"><h3>Funil por status</h3><div class="funnel">
+      ${STATUS.map(s=>{ const c = DB.Licitacoes.filter(l=>l.status===s.k).length; return `
+        <div class="fr"><span>${s.k}</span><div class="bar"><i style="width:${c/maxC*100}%;${['Vencida'].includes(s.k)?'background:var(--ok)':['Perdida','Desistência','Arquivada'].includes(s.k)?'background:#aaa':''}"></i></div><b style="text-align:right">${c}</b></div>`;}).join('')}
+    </div></div>
+    <div class="card ai"><h3>✦ Análise</h3>${(()=>{ const al = ativas.filter(l=>l.ia_recomendacao);
+      return (al.length?`<div class="list">${al.slice(0,6).map(l=>`<div class="it" onclick="abrirLic('${l.id}');UI.licTab='claude';render()"><div class="main"><div class="t">${esc(l.orgao)} ${esc(l.numero)}</div></div><span class="badge ${recCls(l.ia_recomendacao)}">${esc(l.ia_recomendacao)}</span></div>`).join('')}</div>`:'<p class="muted">Envie um edital: a IA lê e dá uma recomendação inicial. Peça ao Claude um parecer completo pelo Diário.</p>')
+      + (()=>{ const pend = DB.Diario.filter(d=>!ehClaude(d) && d.tipo==='Pedido' && !DB.Diario.some(r=>ehClaude(r) && r.ref_id===d.id)).length;
+          const ult = DB.Diario.filter(ehClaude).sort((a,b)=>diarioOrd(b).localeCompare(diarioOrd(a)))[0];
+          return `<p class="muted" style="margin:8px 0 0">Diário: ${pend} pedido(s) aguardando o Claude${ult?` · última resposta em ${fmtD(String(ult.data||ult.criado_em).slice(0,10))}`:''}</p>`; })()
+      + `<div class="row" style="margin-top:8px"><button class="btn sm" onclick="go('claude')">Diário com o Claude</button><button class="btn sec sm" onclick="novaPorEdital()">📄 Enviar edital</button></div>`; })()}</div>
+    <div class="card"><h3>Qualificação econômico-financeira</h3>
+      ${ec ? `<div class="ix">
+        <div class="box"><div class="v">${dec(ec.LG)}</div><div class="l">LG</div></div>
+        <div class="box"><div class="v">${dec(ec.LC)}</div><div class="l">LC</div></div>
+        <div class="box"><div class="v">${dec(ec.SG)}</div><div class="l">SG</div></div>
+        <div class="box"><div class="v" style="font-size:16px">${brl(ec.PL)}</div><div class="l">Patrimônio líquido</div></div></div>
+        <p class="muted">Exercício ${esc(balancoAtual().exercicio)}. PL ≥ 10% do estimado permite disputar até ${brl((ec.PL||0)*10)}.</p>`
+        : '<div class="empty">Cadastre o balanço em Índices para calcular LG, LC, SG e PL.</div>'}
+    </div>
+  </div>`;
+}
+
+/* ---------- licitações: lista ---------- */
+function licListaView(){
+  const filtros = ['Ativas','Todas',...STATUS.map(s=>s.k)];
+  const q = UI.busca.toLowerCase();
+  let ls = DB.Licitacoes.filter(l => UI.filtro==='Todas' ? true : UI.filtro==='Ativas' ? ATIVOS.includes(l.status) : l.status===UI.filtro);
+  if (q) ls = ls.filter(l => [l.orgao,l.numero,l.objeto,l.cidade_uf,l.processo].join(' ').toLowerCase().includes(q));
+  ls.sort((a,b)=>{ const da = dias(a.data_sessao), db = dias(b.data_sessao);
+    const ka = da===null?9e9:(da<0?5e9-da:da), kb = db===null?9e9:(db<0?5e9-db:db); return ka-kb; });
+  return `
+  <div class="row"><h2 class="sp">Licitações</h2><button class="btn" onclick="novaLic()">+ Nova</button></div>
+  <input class="search" placeholder="Buscar por órgão, número, objeto, cidade…" value="${esc(UI.busca)}" oninput="UI.busca=this.value;renderListaOnly()">
+  <div class="chips">${filtros.map(f=>`<button class="chip ${UI.filtro===f?'on':''}" onclick="UI.filtro='${f}';render()">${f} <span class="muted">${
+    f==='Todas'?DB.Licitacoes.length:f==='Ativas'?DB.Licitacoes.filter(l=>ATIVOS.includes(l.status)).length:DB.Licitacoes.filter(l=>l.status===f).length}</span></button>`).join('')}</div>
+  <div class="card" id="licList">${licItems(ls)}</div>`;
+}
+function licItems(ls){
+  if(!ls.length) return '<div class="empty">Nenhuma licitação neste filtro.</div>';
+  return `<div class="list">${ls.map(l=>{
+    const n = dias(l.data_sessao);
+    const ck = DB.Checklist.filter(c=>c.licitacao_id===l.id);
+    const okc = ck.filter(c=>c.status==='OK'||c.status==='N/A').length;
+    return `<div class="it" onclick="abrirLic('${l.id}')">
+      <div class="main"><div class="t">${esc(l.orgao||'(sem órgão)')} · ${esc(l.modalidade||'')} ${esc(l.numero||'')}</div>
+      <div class="s">${esc(l.objeto||'')}</div>
+      <div class="s">${l.data_sessao?'Sessão '+fmtD(l.data_sessao)+(l.hora_sessao?' '+esc(l.hora_sessao):''):'Sessão sem data'} · ${brl(l.valor_estimado)}${l.cidade_uf?' · '+esc(l.cidade_uf):''}</div>
+      ${ck.length?`<div class="bar" style="margin-top:6px;max-width:220px"><i style="width:${okc/ck.length*100}%"></i></div><div class="s">Checklist ${okc}/${ck.length}</div>`:''}</div>
+      <div style="text-align:right;display:flex;flex-direction:column;gap:4px;align-items:flex-end">
+        <span class="badge ${statusCls(l.status)}">${esc(l.status||'—')}</span>
+        ${l.ia_recomendacao?`<span class="badge b-ai">✦ ${esc(l.ia_recomendacao)}</span>`:''}
+        ${n!==null && n>=0 && ATIVOS.includes(l.status)?`<span class="badge ${n<=3?'b-bad':n<=7?'b-warn':'b-gray'}">${n===0?'hoje':'em '+n+'d'}</span>`:''}
+      </div></div>`;}).join('')}</div>`;
+}
+function renderListaOnly(){ const q = UI.busca.toLowerCase();
+  let ls = DB.Licitacoes.filter(l => UI.filtro==='Todas' ? true : UI.filtro==='Ativas' ? ATIVOS.includes(l.status) : l.status===UI.filtro);
+  if (q) ls = ls.filter(l => [l.orgao,l.numero,l.objeto,l.cidade_uf,l.processo].join(' ').toLowerCase().includes(q));
+  $('#licList').innerHTML = licItems(ls); }
+function abrirLic(id){ UI.view='licitacoes'; UI.licId=id; UI.licTab='dados'; window.scrollTo(0,0); render(); }
+
+/* ---------- licitação: detalhe ---------- */
+function licDetalheView(){
+  const l = lic(UI.licId); if(!l){ UI.licId=null; return licListaView(); }
+  const tabs = [['dados','Dados'],['claude','✦ Análise'],['checklist','Checklist'],['arquivos','Arquivos'],['econ','Econ.-financeira'],['hist','Histórico']];
+  let content = '';
+  if (UI.licTab==='dados') content = licDados(l);
+  if (UI.licTab==='checklist') content = licChecklist(l);
+  if (UI.licTab==='econ') content = licEcon(l);
+  if (UI.licTab==='hist') content = licHist(l);
+  if (UI.licTab==='claude') content = licClaude(l);
+  if (UI.licTab==='arquivos') content = licArquivos(l);
+  return `
+  <div class="row" style="margin-bottom:6px"><button class="btn ghost" onclick="UI.licId=null;render()">← Voltar</button><span class="sp"></span>
+    <button class="btn sec sm" onclick="exportICS('${l.id}')">📅 Agenda</button>
+    <button class="btn sec sm" onclick="formLic('${l.id}')">Editar</button></div>
+  <div class="card">
+    <div class="row"><div class="sp"><div class="muted">${esc(l.modalidade||'')} ${esc(l.numero||'')}${l.processo?' · Proc. '+esc(l.processo):''}</div>
+      <div style="font-size:18px;font-weight:700">${esc(l.orgao||'')}</div></div>
+      <select style="width:auto" onchange="mudaStatus('${l.id}',this.value)">${STATUS.map(s=>`<option ${s.k===l.status?'selected':''}>${s.k}</option>`).join('')}</select></div>
+    <p style="margin:8px 0 0">${esc(l.objeto||'')}</p>
+  </div>
+  <div class="tabs">${tabs.map(([k,t])=>`<button class="${UI.licTab===k?'on':''}" onclick="UI.licTab='${k}';render()">${t}</button>`).join('')}</div>
+  ${content}`;
+}
+function linkOrTxt(u){ return u ? `<a href="${esc(u)}" target="_blank" rel="noopener">abrir</a>` : '—'; }
+function licDados(l){
+  const kv = (k,v) => `<dt>${k}</dt><dd>${v}</dd>`;
+  return `<div class="grid two">
+  <div class="card"><h3>Identificação</h3><dl class="kv">
+    ${kv('Órgão', esc(l.orgao)||'—')}${kv('Modalidade', esc(l.modalidade)||'—')}${kv('Número', esc(l.numero)||'—')}
+    ${kv('Processo', esc(l.processo)||'—')}${kv('Critério', esc(l.criterio)||'—')}${kv('Regime', esc(l.regime)||'—')}
+    ${kv('Local', esc(l.cidade_uf)||'—')}${kv('Portal', esc(l.portal)||'—')}${kv('Edital', l.edital_arquivo_id?`<a href="#" onclick="event.preventDefault();openArquivo('${l.edital_arquivo_id}')">abrir PDF</a>`:'')}${kv('Link externo', linkOrTxt(l.link_edital))}
+    ${kv('Valor estimado', brl(l.valor_estimado))}${kv('Prazo de execução', esc(l.prazo_execucao)||'—')}${kv('Cota ME/EPP', esc(l.cota_me_epp)||'—')}${kv('Prioridade', esc(l.prioridade)||'—')}
+  </dl></div>
+  <div class="card"><h3>Prazos</h3><dl class="kv">
+    ${kv('Publicação', fmtD(l.data_publicacao))}${kv('Esclarecimento até', fmtD(l.data_esclarecimento))}
+    ${kv('Impugnação até', fmtD(l.data_impugnacao))}${kv('Sessão pública', fmtD(l.data_sessao)+(l.hora_sessao?' às '+esc(l.hora_sessao):''))}
+    ${kv('Visita técnica', esc(l.visita_tecnica)||'—')}${kv('Data da visita', fmtD(l.data_visita))}
+  </dl></div>
+  <div class="card"><h3>Exigências de habilitação</h3><dl class="kv">
+    ${kv('LG mínimo', dec(l.lg_min))}${kv('LC mínimo', dec(l.lc_min))}${kv('SG mínimo', dec(l.sg_min))}
+    ${kv('PL mínimo', l.pl_min_pct?dec(l.pl_min_pct,1)+'% = '+brl((num(l.valor_estimado)||0)*num(l.pl_min_pct)/100):'—')}
+    ${kv('Capital mínimo', l.capital_min_pct?dec(l.capital_min_pct,1)+'% = '+brl((num(l.valor_estimado)||0)*num(l.capital_min_pct)/100):'—')}
+    ${kv('Garantia proposta', l.garantia_proposta_pct?dec(l.garantia_proposta_pct,2)+'% = '+brl((num(l.valor_estimado)||0)*num(l.garantia_proposta_pct)/100):'—')}
+  </dl>${l.exig_tecnica?`<div style="margin-top:10px"><label>Parcelas de maior relevância / qualificação técnica</label><div style="white-space:pre-wrap">${esc(l.exig_tecnica)}</div></div>`:''}</div>
+  <div class="card"><h3>Proposta e resultado</h3><dl class="kv">
+    ${kv('Valor da proposta', brl(l.valor_proposta))}
+    ${kv('Desconto', l.valor_proposta&&l.valor_estimado?dec((1-num(l.valor_proposta)/num(l.valor_estimado))*100,2)+'%':(l.desconto_pct?dec(l.desconto_pct)+'%':'—'))}
+    ${kv('Colocação', esc(l.colocacao)||'—')}${kv('Vencedor', esc(l.vencedor)||'—')}${kv('Valor vencedor', brl(l.valor_vencedor))}
+  </dl>${l.obs?`<div style="margin-top:10px"><label>Observações</label><div style="white-space:pre-wrap">${esc(l.obs)}</div></div>`:''}</div>
+  </div>
+  <button class="btn danger sm" onclick="excluirLic('${l.id}')">Excluir licitação</button>`;
+}
+function licChecklist(l){
+  const ck = DB.Checklist.filter(c=>c.licitacao_id===l.id).sort((a,b)=>(+a.ordem||0)-(+b.ordem||0));
+  if(!ck.length) return `<div class="card empty">Nenhum item no checklist.<br><br>
+    <button class="btn" onclick="gerarChecklist('${l.id}')">Gerar checklist padrão (Lei 14.133/2021)</button>
+    <button class="btn sec" onclick="formCk('${l.id}')">+ Item avulso</button></div>`;
+  const ok = ck.filter(c=>c.status==='OK'||c.status==='N/A').length;
+  const alertas = ck.filter(c=>{ if(c.status==='N/A') return false; const d = doc(c.documento_id); if(!d) return false; const s = docStatus(d, l.data_sessao); return s.c==='b-bad'; }).length;
+  let html = `<div class="card"><div class="row"><b class="sp">${ok} de ${ck.length} itens resolvidos</b>
+    ${alertas?`<span class="badge b-bad">${alertas} documento(s) vencido(s) para a sessão</span>`:''}</div>
+    <div class="bar" style="margin-top:8px"><i style="width:${ok/ck.length*100}%"></i></div>
+    <p class="muted" style="margin-bottom:0">Toque no círculo para alternar: pendente → OK → N/A. A validade dos documentos é comparada com a data da sessão.</p></div><div class="card">`;
+  CATS.forEach(cat=>{
+    const its = ck.filter(c=>(c.categoria||'Outros')===cat); if(!its.length) return;
+    html += `<div class="ckcat">${cat}</div>`;
+    its.forEach(c=>{ const d = doc(c.documento_id); const s = d ? docStatus(d, l.data_sessao) : null;
+      html += `<div class="ck"><button class="st ${c.status==='OK'?'ok':c.status==='N/A'?'na':''}" onclick="cicloCk('${c.id}')">${c.status==='OK'?'✓':c.status==='N/A'?'–':''}</button>
+      <div class="main" onclick="formCk('${l.id}','${c.id}')" style="cursor:pointer"><div class="t" style="${c.status==='N/A'?'text-decoration:line-through;color:#888':''}">${esc(c.item)}</div>
+      <div class="s muted">${esc(c.base_legal||'')}${d?' · '+esc(d.nome):''}${c.obs?' · '+esc(c.obs):''}</div>
+      ${s?`<span class="badge ${s.c}" style="margin-top:4px">${s.t}</span> ${d.arquivo_id?`<a href="#" onclick="event.stopPropagation();event.preventDefault();openArquivo('${d.arquivo_id}')" style="font-size:13px">📎 abrir doc</a>`:''}`:''}</div></div>`; });
+  });
+  html += `</div><div class="row"><button class="btn sec" onclick="formCk('${l.id}')">+ Item</button>
+    <button class="btn ghost" onclick="relinkCk('${l.id}')">Revincular documentos</button></div>`;
+  return html;
+}
+function licEcon(l){
+  const r = avaliaEcon(l);
+  if(!r.b) return `<div class="card empty">Cadastre um balanço na aba Índices.</div>`;
+  if(!r.itens.length) return `<div class="card empty">Informe em "Editar" os índices mínimos e o % de PL/capital exigidos pelo edital.</div>`;
+  return `<div class="card"><div class="row"><h3 class="sp" style="margin:0">Exercício ${esc(r.b.exercicio)}</h3>
+    <span class="badge ${r.ok?'b-ok':'b-bad'}">${r.ok?'ATENDE':'NÃO ATENDE'}</span></div>
+    <table class="tb" style="margin-top:10px"><tr><th>Requisito</th><th class="n">ORL</th><th class="n">Exigido</th><th></th></tr>
+    ${r.itens.map(i=>`<tr><td>${esc(i.nome)}</td><td class="n">${i.valor}</td><td class="n">${i.req}</td><td><span class="badge ${i.ok?'b-ok':'b-bad'}">${i.ok?'OK':'falta'}</span></td></tr>`).join('')}</table>
+    <p class="muted">Base: art. 69 da Lei 14.133/2021. Índices exigidos devem estar justificados no processo (art. 69, §5º veda exigir índices não usuais). Se não atender, avalie impugnação ou consórcio.</p></div>`;
+}
+function licHist(l){
+  const hs = DB.Historico.filter(h=>h.licitacao_id===l.id).sort((a,b)=>String(b.data+b.atualizado_em).localeCompare(String(a.data+a.atualizado_em)));
+  return `<div class="card"><div class="row" style="margin-bottom:8px"><input id="h_txt" class="sp" placeholder="Registrar evento (ex.: enviado pedido de esclarecimento)" style="flex:1">
+    <button class="btn" onclick="addHist('${l.id}')">Registrar</button></div>
+    ${hs.length?`<div class="list">${hs.map(h=>`<div class="it" style="cursor:default"><div class="main"><div class="t" style="font-weight:500">${esc(h.evento)}</div><div class="s">${fmtD(h.data)}</div></div>
+    <button class="x" style="font-size:18px" onclick="if(confirm('Excluir evento?'))del('Historico','${h.id}')">×</button></div>`).join('')}</div>`:'<div class="empty">Sem eventos.</div>'}</div>`;
+}
+function addHist(id){ const t = $('#h_txt').value.trim(); if(!t) return; logHist(id, t); }
+function mudaStatus(id, st){ const l = lic(id); const old = l.status; save('Licitacoes', {id, status:st}); logHist(id, `Status: ${old||'—'} → ${st}`); }
+async function excluirLic(id){
+  if(!confirm('Excluir esta licitação, o checklist e o histórico?')) return;
+  await delWhere('Checklist','licitacao_id',id); await delWhere('Historico','licitacao_id',id);
+  UI.licId = null; del('Licitacoes', id);
+}
+function autoDoc(match){
+  if(!match) return '';
+  const m = match.toLowerCase();
+  const d = DB.Documentos.find(x=>String(x.nome).toLowerCase().includes(m));
+  return d ? d.id : '';
+}
+function gerarChecklist(id){
+  const rows = CHECK_PADRAO.map(([categoria,item,base_legal,m],i)=>({licitacao_id:id, categoria, item, base_legal, documento_id:autoDoc(m), status:'Pendente', origem:'Modelo', obs:'', ordem:String(i+1)}));
+  saveMany('Checklist', rows); logHist(id, 'Checklist padrão gerado');
+}
+function relinkCk(id){
+  const ck = DB.Checklist.filter(c=>c.licitacao_id===id && !c.documento_id);
+  let n = 0;
+  ck.forEach(c=>{ const p = CHECK_PADRAO.find(x=>x[1]===c.item); const d = p ? autoDoc(p[3]) : ''; if(d){ n++; save('Checklist', {id:c.id, documento_id:d}); } });
+  toast(n ? `${n} item(ns) vinculado(s)` : 'Nada novo para vincular');
+}
+function cicloCk(cid){ const c = DB.Checklist.find(x=>x.id===cid); const nx = c.status==='OK'?'N/A':c.status==='N/A'?'Pendente':'OK'; save('Checklist', {id:cid, status:nx}); }
+
+/* ---------- formulários ---------- */
+function modal(title, inner, onSave, extra=''){
+  $('#modal').innerHTML = `<div class="modal" onclick="if(event.target===this)closeModal()"><div class="box">
+    <div class="hd"><h3>${title}</h3><button class="x" onclick="closeModal()">×</button></div>
+    <form id="mf" onsubmit="event.preventDefault();window.__ms()">${inner}
+    <div class="row" style="margin-top:6px">${extra}<span class="sp"></span><button type="button" class="btn sec" onclick="closeModal()">Cancelar</button><button class="btn" type="submit">Salvar</button></div></form></div></div>`;
+  window.__ms = () => { const fd = {}; document.querySelectorAll('#mf [name]').forEach(el=>{ fd[el.name] = el.type==='checkbox' ? String(el.checked) : el.value.trim(); }); onSave(fd); closeModal(true); };
+}
+let __onClose = null;
+function closeModal(saved){ const f = __onClose; __onClose = null; $('#modal').innerHTML=''; if(f) f(!!saved); }
+const inp = (n,l,v,t='text',ph='') => `<div class="f"><label>${l}</label><input name="${n}" type="${t}" value="${esc(v??'')}" placeholder="${esc(ph)}"></div>`;
+const sel = (n,l,v,opts) => `<div class="f"><label>${l}</label><select name="${n}"><option value=""></option>${opts.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select></div>`;
+const txt = (n,l,v,ph='') => `<div class="f"><label>${l}</label><textarea name="${n}" placeholder="${esc(ph)}">${esc(v??'')}</textarea></div>`;
+
+function formLic(id){
+  const l = id ? lic(id) : {status:'Triagem', modalidade:'Concorrência', criterio:'Menor preço', cota_me_epp:'Não', visita_tecnica:'Facultativa', prioridade:'Média'};
+  modal(id?'Editar licitação':'Nova licitação', `
+    <fieldset class="fs"><legend>Identificação</legend><div class="fg">
+      ${inp('orgao','Órgão / entidade',l.orgao)}${sel('modalidade','Modalidade',l.modalidade,MODALIDADES)}
+      ${inp('numero','Nº do edital',l.numero,'text','ex.: 012/2026')}${inp('processo','Nº do processo',l.processo)}
+      ${sel('criterio','Critério de julgamento',l.criterio,CRITERIOS)}${sel('regime','Regime de execução',l.regime,REGIMES)}
+      ${inp('cidade_uf','Cidade/UF',l.cidade_uf)}${inp('portal','Portal (Compras.gov, BLL, Licitanet…)',l.portal)}
+      ${inp('valor_estimado','Valor estimado (R$)',l.valor_estimado,'text','1.250.000,00')}${sel('status','Status',l.status,STATUS.map(s=>s.k))}
+      ${sel('prioridade','Prioridade',l.prioridade,['Alta','Média','Baixa'])}${sel('cota_me_epp','Exclusiva/cota ME-EPP',l.cota_me_epp,['Não','Exclusiva ME/EPP','Cota reservada','Subcontratação ME/EPP'])}
+    </div>${txt('objeto','Objeto',l.objeto)}${inp('link_edital','Link do edital / pasta no Drive',l.link_edital,'url')}</fieldset>
+    <fieldset class="fs"><legend>Prazos</legend><div class="fg">
+      ${inp('data_publicacao','Publicação',l.data_publicacao,'date')}${inp('data_esclarecimento','Esclarecimento até',l.data_esclarecimento,'date')}
+      ${inp('data_impugnacao','Impugnação até',l.data_impugnacao,'date')}${inp('data_sessao','Sessão pública',l.data_sessao,'date')}
+      ${inp('hora_sessao','Hora da sessão',l.hora_sessao,'time')}${sel('visita_tecnica','Visita técnica',l.visita_tecnica,['Não prevista','Facultativa','Obrigatória'])}
+      ${inp('data_visita','Data da visita',l.data_visita,'date')}
+    </div><p class="muted" style="margin:0">Lei 14.133: impugnação/esclarecimento até 3 dias úteis antes da abertura (art. 164).</p></fieldset>
+    <fieldset class="fs"><legend>Exigências de habilitação do edital</legend><div class="fg">
+      ${inp('lg_min','LG mínimo',l.lg_min,'text','1,00')}${inp('lc_min','LC mínimo',l.lc_min,'text','1,00')}${inp('sg_min','SG mínimo',l.sg_min,'text','1,00')}
+      ${inp('pl_min_pct','PL mínimo (% do estimado)',l.pl_min_pct,'text','até 10')}${inp('capital_min_pct','Capital mínimo (% do estimado)',l.capital_min_pct,'text','até 10')}
+      ${inp('garantia_proposta_pct','Garantia de proposta (%)',l.garantia_proposta_pct,'text','até 1')}
+    </div>${txt('exig_tecnica','Qualificação técnica (parcelas de maior relevância, quantitativos mínimos)',l.exig_tecnica)}</fieldset>
+    <fieldset class="fs"><legend>Proposta e resultado</legend><div class="fg">
+      ${inp('valor_proposta','Valor da proposta ORL (R$)',l.valor_proposta)}${inp('colocacao','Colocação',l.colocacao)}
+      ${inp('vencedor','Vencedor',l.vencedor)}${inp('valor_vencedor','Valor do vencedor (R$)',l.valor_vencedor)}
+    </div>${txt('obs','Observações',l.obs)}</fieldset>`,
+  fd => {
+    ['valor_estimado','valor_proposta','valor_vencedor','lg_min','lc_min','sg_min','pl_min_pct','capital_min_pct','garantia_proposta_pct']
+      .forEach(k=>{ const n = num(fd[k]); fd[k] = n===null ? '' : String(n); });
+    if(id){ fd.id = id; if(l.status!==fd.status) logHist(id, `Status: ${l.status||'—'} → ${fd.status}`); save('Licitacoes', fd); }
+    else { save('Licitacoes', fd).then(r=>{ logHist(r.id,'Licitação cadastrada'); if(confirm('Gerar o checklist padrão de habilitação para esta licitação?')) gerarChecklist(r.id); abrirLic(r.id); }); }
+  });
+}
+function formCk(licId, cid){
+  const c = cid ? DB.Checklist.find(x=>x.id===cid) : {categoria:'Outros', status:'Pendente'};
+  const docs = [...DB.Documentos].sort((a,b)=>String(a.nome).localeCompare(String(b.nome)));
+  modal(cid?'Item do checklist':'Novo item', `
+    ${inp('item','Exigência',c.item)}
+    <div class="fg">${sel('categoria','Categoria',c.categoria,CATS)}${inp('base_legal','Base legal / item do edital',c.base_legal,'text','ex.: Edital 8.4.2')}
+    ${sel('status','Situação',c.status,['Pendente','OK','N/A'])}</div>
+    <div class="f"><label>Documento vinculado</label><select name="documento_id"><option value="">— nenhum —</option>
+      ${docs.map(d=>`<option value="${d.id}" ${d.id===c.documento_id?'selected':''}>${esc(d.nome)}</option>`).join('')}</select></div>
+    ${txt('obs','Observação',c.obs)}`,
+  fd => { fd.licitacao_id = licId; if(cid) fd.id = cid; else { fd.origem = 'Manual'; } if(!cid) fd.ordem = String(DB.Checklist.filter(x=>x.licitacao_id===licId).length+1); save('Checklist', fd); },
+  cid ? `<button type="button" class="btn danger sm" onclick="if(confirm('Excluir item?')){closeModal();del('Checklist','${cid}')}">Excluir</button>` : '');
+}
+
+/* ---------- documentos ---------- */
+function docsView(){
+  const cats = ['Todas',...CATS];
+  let ds = DB.Documentos.filter(d=>UI.docCat==='Todas' || d.categoria===UI.docCat);
+  const q = UI.busca.toLowerCase(); if(q) ds = ds.filter(d=>[d.nome,d.orgao_emissor,d.numero].join(' ').toLowerCase().includes(q));
+  const venc = DB.Documentos.filter(d=>docStatus(d).c==='b-bad').length, av = DB.Documentos.filter(d=>docStatus(d).c==='b-warn').length;
+  return `
+  <div class="row"><h2 class="sp">Documentos de habilitação</h2><button class="btn sec" onclick="loteDocs()">📎 Enviar vários</button><button class="btn" onclick="formDoc()">+ Documento</button></div>
+  ${CFG.ia?'<p class="muted" style="margin-top:0">Envie as certidões (PDF ou foto): a IA identifica qual é cada documento, lê a validade e atualiza a lista.</p>':''}
+  ${DB.Documentos.length ? `<div class="row" style="margin-bottom:10px"><span class="badge b-bad">${venc} vencido(s)</span><span class="badge b-warn">${av} vencendo em 15 dias</span><span class="badge b-gray">${DB.Documentos.length} no total</span></div>` : ''}
+  <input class="search" placeholder="Buscar documento…" value="${esc(UI.busca)}" oninput="UI.busca=this.value;render();const e=document.querySelector('.search');e.focus();e.setSelectionRange(e.value.length,e.value.length)">
+  <div class="chips">${cats.map(c=>`<button class="chip ${UI.docCat===c?'on':''}" onclick="UI.docCat='${c}';render()">${c}</button>`).join('')}</div>
+  ${!DB.Documentos.length ? `<div class="card empty">Nenhum documento cadastrado.<br><br><button class="btn" onclick="seedDocs()">Carregar lista padrão da ORL (${DOCS_PADRAO.length} documentos)</button><p class="muted">Depois envie os arquivos: a validade é lida e os alertas começam a contar.</p></div>` : ''}
+  ${CATS.filter(c=>UI.docCat==='Todas'||UI.docCat===c).map(cat=>{
+    const its = ds.filter(d=>(d.categoria||'Outros')===cat).sort((a,b)=>(dias(a.validade)??9e9)-(dias(b.validade)??9e9));
+    if(!its.length) return '';
+    return `<div class="card"><h3>${cat}</h3><div class="list">${its.map(d=>{ const s = docStatus(d); return `
+      <div class="it" onclick="formDoc('${d.id}')"><div class="main"><div class="t">${esc(d.nome)}</div>
+      <div class="s">${[d.orgao_emissor, d.numero?'nº '+d.numero:'', d.emissao?'emitido '+fmtD(d.emissao):''].filter(Boolean).map(esc).join(' · ')||'&nbsp;'}</div></div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="badge ${s.c}">${s.t}</span>
+      ${d.arquivo_id?`<a href="#" onclick="event.stopPropagation();event.preventDefault();openArquivo('${d.arquivo_id}')" style="font-size:13px">📎 abrir</a>`:d.link?`<a href="${esc(d.link)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="font-size:13px">abrir</a>`:'<span class="muted" style="font-size:12px">sem arquivo</span>'}</div></div>`;}).join('')}</div></div>`;}).join('')}`;
+}
+function seedDocs(){
+  const rows = DOCS_PADRAO.map(([categoria,nome,sv])=>({categoria, nome, orgao_emissor:'', numero:'', emissao:'', validade:'', sem_validade:String(sv), link:'', obs:''}));
+  saveMany('Documentos', rows); toast('Lista padrão carregada');
+}
+/* ---------- índices ---------- */
+function indicesView(){
+  const bs = [...DB.Balancos].sort((a,b)=>String(b.exercicio).localeCompare(String(a.exercicio)));
+  const ativas = DB.Licitacoes.filter(l=>ATIVOS.includes(l.status));
+  return `
+  <div class="row"><h2 class="sp">Índices contábeis</h2><button class="btn" onclick="formBal()">+ Balanço</button></div>
+  ${!bs.length ? `<div class="card empty">Cadastre o balanço patrimonial do último exercício para calcular os índices.</div>` : bs.map((b,i)=>{ const ix = indices(b); return `
+    <div class="card"><div class="row"><h3 class="sp" style="margin:0">Exercício ${esc(b.exercicio)} ${i===0?'<span class="badge b-dark">em uso</span>':''}</h3>
+      <button class="btn sec sm" onclick="formBal('${b.id}')">Editar</button></div>
+      <div class="ix" style="margin-top:10px">
+        <div class="box"><div class="v">${dec(ix.LG)}</div><div class="l">LG = (AC+RLP)/(PC+PNC)</div></div>
+        <div class="box"><div class="v">${dec(ix.LC)}</div><div class="l">LC = AC/PC</div></div>
+        <div class="box"><div class="v">${dec(ix.SG)}</div><div class="l">SG = AT/(PC+PNC)</div></div>
+        <div class="box"><div class="v" style="font-size:16px">${brl(ix.PL)}</div><div class="l">Patrimônio líquido</div></div>
+        <div class="box"><div class="v" style="font-size:16px">${brl(ix.CCL)}</div><div class="l">Capital circulante líquido</div></div>
+      </div>
+      <p class="muted" style="margin-bottom:0">Com PL de ${brl(ix.PL)}, o teto de valor estimado para editais que exigem PL de 10% é ${brl((ix.PL||0)*10)}; de 5%, ${brl((ix.PL||0)*20)}.
+      ${b.link?` · <a href="${esc(b.link)}" target="_blank" rel="noopener">balanço</a>`:''}</p></div>`;}).join('')}
+  ${bs.length && ativas.length ? `<div class="card"><h3>Atende às licitações em andamento?</h3><table class="tb"><tr><th>Licitação</th><th>Situação</th></tr>
+    ${ativas.map(l=>{ const r = avaliaEcon(l); return `<tr style="cursor:pointer" onclick="abrirLic('${l.id}');UI.licTab='econ';render()"><td>${esc(l.orgao)} ${esc(l.numero)}<div class="muted">${brl(l.valor_estimado)}</div></td>
+      <td>${r.ok===null?'<span class="badge b-gray">sem exigências cadastradas</span>':r.ok?'<span class="badge b-ok">atende</span>':`<span class="badge b-bad">não atende: ${r.itens.filter(x=>!x.ok).map(x=>esc(x.nome.split(' (')[0])).join(', ')}</span>`}</td></tr>`;}).join('')}</table></div>`:''}`;
+}
+function formDoc(id, preset){
+  const d = Object.assign({}, id ? doc(id) : {categoria:'Fiscal, social e trabalhista', sem_validade:'false'}, preset||{});
+  const uso = id ? DB.Checklist.filter(c=>c.documento_id===id).length : 0;
+  const vers = id ? DB.Arquivos.filter(a=>a.documento_id===id).sort((a,b)=>String(b.enviado_em).localeCompare(String(a.enviado_em))) : [];
+  let pend = null; // arquivo enviado nesta edição
+  __onClose = saved => { if(!saved && pend) api('deleteFile',{arquivo_id:pend}).catch(()=>{}); };
+  modal(id?'Documento':'Novo documento', `
+    <div class="drop" id="docDrop" onclick="docUpload()">📎 <b>Enviar arquivo</b> (PDF ou foto)${CFG.ia?'<br><span style="font-size:12px">a IA lê a certidão e preenche emissão, validade e número</span>':''}</div>
+    <div id="docAi"></div>
+    <input type="hidden" name="arquivo_id" value="${esc(d.arquivo_id||'')}">
+    <input type="hidden" name="situacao" value="${esc(d.situacao||'')}">
+    ${inp('nome','Nome do documento',d.nome)}
+    <div class="fg">${sel('categoria','Categoria',d.categoria,CATS)}${inp('orgao_emissor','Órgão emissor',d.orgao_emissor)}
+    ${inp('numero','Número / código de controle',d.numero)}${inp('emissao','Data de emissão',d.emissao,'date')}${inp('validade','Validade',d.validade,'date')}</div>
+    <div class="f"><label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink)"><input type="checkbox" name="sem_validade" style="width:auto" ${String(d.sem_validade)==='true'?'checked':''}> Documento sem prazo de validade</label></div>
+    ${txt('obs','Observação',d.obs,'ex.: onde emitir, prazo usual, pendências')}
+    ${vers.length?`<fieldset class="fs"><legend>Arquivos (${vers.length})</legend>${vers.map((a,i)=>`<div class="file"><span class="n">${i===0?'<b>atual</b> · ':''}${esc(a.nome)}</span><span class="muted">${fmtD(String(a.enviado_em).slice(0,10))}</span>
+      <button type="button" class="btn sec sm" onclick="openArquivo('${a.id}')">abrir</button></div>`).join('')}</fieldset>`:''}
+    ${uso?`<p class="muted">Vinculado a ${uso} item(ns) de checklist.</p>`:''}`,
+  async fd => {
+    if(id) fd.id = id;
+    const r = await save('Documentos', fd);
+    if(pend) save('Arquivos', {id:pend, documento_id:r.id});
+    pend = null;
+  },
+  id ? `<button type="button" class="btn danger sm" onclick="if(confirm('Excluir documento?')){closeModal();del('Documentos','${id}')}">Excluir</button>` : '');
+  window.docUpload = async () => {
+    const [f] = await pickFile('application/pdf,image/*'); if(!f) return;
+    try {
+      const file = await fileToB64(f);
+      showBusy(CFG.ia ? 'Enviando e a IA está lendo o documento…' : 'Enviando arquivo…');
+      let arqId, dados = null;
+      if (CFG.ia){ const j = await api('lerDocumento', {file, documento_id:id||''}); arqId = j.arquivo_id; dados = j.dados; }
+      else { const j = await api('upload', {file, tipo:'Documento', documento_id:id||''}); arqId = j.arquivo.id; }
+      hideBusy();
+      if(pend) api('deleteFile',{arquivo_id:pend}).catch(()=>{});
+      pend = arqId;
+      const F = n => document.querySelector(`#mf [name=${n}]`);
+      F('arquivo_id').value = arqId;
+      $('#docDrop').innerHTML = `✅ <b>${esc(f.name)}</b> enviado · toque para trocar`;
+      if (dados){
+        ['orgao_emissor','numero','emissao','validade'].forEach(k=>{ if(dados[k]) F(k).value = dados[k]; });
+        if(!F('nome').value && dados.nome) F('nome').value = dados.nome;
+        if(!id && dados.categoria) F('categoria').value = dados.categoria;
+        F('sem_validade').checked = !!dados.sem_validade;
+        if(dados.situacao) F('situacao').value = dados.situacao;
+        const alerta = (dados.situacao && !['Negativa','Regular','Não se aplica'].includes(dados.situacao)) || dados.titular_confere===false;
+        $('#docAi').innerHTML = `<div class="info">✦ <b>A IA leu:</b> ${esc(dados.nome||'')}${dados.situacao?` · <span class="badge ${alerta?'b-warn':'b-ok'}">${esc(dados.situacao)}</span>`:''}
+          ${dados.validade?` · válido até <b>${fmtD(dados.validade)}</b>`:''}${dados.observacao?`<br>${esc(dados.observacao)}`:''}${dados.titular_confere===false?'<br><b>⚠ O documento não parece estar em nome da ORL.</b>':''}<br><span class="muted">Confira os campos e salve.</span></div>`;
+      }
+    } catch(e){ hideBusy(); toast(e.message, true); }
+  };
+}
+
+async function loteDocs(){
+  const files = await pickFile('application/pdf,image/*', true); if(!files.length) return;
+  if(!CFG.ia) return toast('Configure a chave do Gemini (GEMINI_API_KEY) no Apps Script para o envio em lote.', true);
+  const res = [];
+  for (let i=0;i<files.length;i++){
+    const f = files[i];
+    showBusy(`IA lendo ${i+1} de ${files.length}<br><b>${esc(f.name)}</b>`);
+    try {
+      const file = await fileToB64(f);
+      const j = await api('lerDocumento', {file});
+      const d = j.dados || {};
+      const alvo = d.documento_id && doc(d.documento_id);
+      const row = {arquivo_id:j.arquivo_id, orgao_emissor:d.orgao_emissor||'', numero:d.numero||'', emissao:d.emissao||'', validade:d.validade||'',
+        sem_validade:String(!!d.sem_validade), situacao:d.situacao||'', obs: alvo ? (alvo.obs||'') : (d.observacao||'')};
+      if (alvo) row.id = alvo.id; else { row.nome = d.nome || f.name; row.categoria = d.categoria || 'Outros'; }
+      const saved = await save('Documentos', row);
+      await save('Arquivos', {id:j.arquivo_id, documento_id:saved.id});
+      res.push({f:f.name, ok:true, novo:!alvo, nome: alvo ? alvo.nome : row.nome, d});
+    } catch(e){ res.push({f:f.name, ok:false, err:e.message}); }
+  }
+  hideBusy(); sync(true);
+  modal('Resultado do envio', `<div class="list">${res.map(r=>`<div class="it" style="cursor:default"><div class="main">
+    <div class="t">${esc(r.f)}</div>
+    <div class="s">${r.ok?`→ ${esc(r.nome)}${r.novo?' <span class="badge b-blue">novo</span>':''}${r.d.validade?' · válido até '+fmtD(r.d.validade):r.d.sem_validade?' · sem validade':''}${r.d.observacao?'<br>'+esc(r.d.observacao):''}`:'<span style="color:var(--bad)">'+esc(r.err)+'</span>'}</div></div>
+    <span class="badge ${!r.ok?'b-bad':(r.d.situacao&&!['Negativa','Regular','Não se aplica'].includes(r.d.situacao))?'b-warn':'b-ok'}">${r.ok?esc(r.d.situacao||'ok'):'erro'}</span></div>`).join('')}</div>`, ()=>{});
+  document.querySelector('#mf button[type=submit]').textContent = 'OK';
+}
+
+function formBal(id){
+  const b = id ? DB.Balancos.find(x=>x.id===id) : {exercicio:String(new Date().getFullYear()-1)};
+  let pend = null;
+  __onClose = saved => { if(!saved && pend) api('deleteFile',{arquivo_id:pend}).catch(()=>{}); };
+  modal(id?'Editar balanço':'Novo balanço', `
+    <div class="drop" id="balDrop" onclick="balUpload()">📎 <b>Enviar balanço (PDF)</b>${CFG.ia?'<br><span style="font-size:12px">a IA lê os totais e preenche os campos</span>':''}</div><div id="balAi"></div>
+    <input type="hidden" name="arquivo_id" value="${esc(b.arquivo_id||'')}">
+    <div class="fg">${inp('exercicio','Exercício',b.exercicio)}</div>
+    <fieldset class="fs"><legend>Ativo</legend><div class="fg">
+      ${inp('ativo_circulante','Ativo circulante (AC)',b.ativo_circulante?dec(b.ativo_circulante):'')}
+      ${inp('realizavel_lp','Realizável a longo prazo (RLP)',b.realizavel_lp?dec(b.realizavel_lp):'')}
+      ${inp('ativo_total','Ativo total (AT)',b.ativo_total?dec(b.ativo_total):'')}</div></fieldset>
+    <fieldset class="fs"><legend>Passivo e PL</legend><div class="fg">
+      ${inp('passivo_circulante','Passivo circulante (PC)',b.passivo_circulante?dec(b.passivo_circulante):'')}
+      ${inp('passivo_nao_circulante','Passivo não circulante (PNC)',b.passivo_nao_circulante?dec(b.passivo_nao_circulante):'')}
+      ${inp('patrimonio_liquido','Patrimônio líquido (PL)',b.patrimonio_liquido?dec(b.patrimonio_liquido):'')}
+      ${inp('capital_social','Capital social',b.capital_social?dec(b.capital_social):'')}
+      ${inp('receita_bruta','Receita bruta do exercício',b.receita_bruta?dec(b.receita_bruta):'')}</div></fieldset>
+    ${b.arquivo_id?`<p><a href="#" onclick="event.preventDefault();openArquivo('${b.arquivo_id}')">abrir balanço enviado</a></p>`:''}
+    ${txt('obs','Observação',b.obs)}`,
+  async fd => { ['ativo_circulante','realizavel_lp','ativo_total','passivo_circulante','passivo_nao_circulante','patrimonio_liquido','capital_social','receita_bruta']
+      .forEach(k=>{ const n = num(fd[k]); fd[k] = n===null?'':String(n); });
+    if(id) fd.id = id; const r = await save('Balancos', fd); if(pend) save('Arquivos',{id:pend, balanco_id:r.id}); pend = null; },
+  id ? `<button type="button" class="btn danger sm" onclick="if(confirm('Excluir balanço?')){closeModal();del('Balancos','${id}')}">Excluir</button>` : '');
+  window.balUpload = async () => {
+    const [f] = await pickFile('application/pdf,image/*'); if(!f) return;
+    try {
+      const file = await fileToB64(f);
+      showBusy(CFG.ia ? 'A IA está lendo o balanço…' : 'Enviando…');
+      const F = n => document.querySelector(`#mf [name=${n}]`);
+      if (CFG.ia){
+        const j = await api('lerBalanco', {file}); pend = j.arquivo_id; F('arquivo_id').value = pend;
+        const d = j.dados||{};
+        ['ativo_circulante','realizavel_lp','ativo_total','passivo_circulante','passivo_nao_circulante','patrimonio_liquido','capital_social','receita_bruta']
+          .forEach(k=>{ if(d[k]!==undefined && d[k]!==null) F(k).value = dec(d[k]); });
+        if(d.exercicio) F('exercicio').value = d.exercicio;
+        $('#balAi').innerHTML = `<div class="info">✦ <b>A IA preencheu os totais do exercício ${esc(d.exercicio||'')}.</b>${d.observacao?'<br>'+esc(d.observacao):''}<br><span class="muted">Confira com o balanço antes de salvar.</span></div>`;
+      } else { const j = await api('upload',{file, tipo:'Balanço'}); pend = j.arquivo.id; F('arquivo_id').value = pend; }
+      $('#balDrop').innerHTML = `✅ <b>${esc(f.name)}</b> enviado`;
+      hideBusy();
+    } catch(e){ hideBusy(); toast(e.message, true); }
+  };
+}
+
+/* ---------- arquivos / upload ---------- */
+function showBusy(html){ let b = $('#busy'); if(!b){ b = document.createElement('div'); b.id='busy'; b.className='busy'; document.body.appendChild(b); }
+  b.innerHTML = `<div class="bx"><div class="spin2"></div><div>${html}</div></div>`; }
+function hideBusy(){ const b = $('#busy'); if(b) b.remove(); }
+function pickFile(accept, multiple){
+  return new Promise(res=>{ const i = document.createElement('input'); i.type='file'; i.accept=accept||''; i.multiple=!!multiple;
+    i.onchange = () => res([...i.files]); i.click(); });
+}
+async function fileToB64(f){
+  const MAX = 40*1024*1024;
+  if (f.size > MAX) throw new Error(`${f.name}: arquivo com ${(f.size/1048576).toFixed(1)} MB. Limite de 40 MB.`);
+  let blob = f, mime = f.type || 'application/octet-stream', name = f.name;
+  if (/^image\//.test(mime) && f.size > 1.5*1024*1024){ // reduz fotos grandes
+    const img = await new Promise((ok,er)=>{ const im = new Image(); im.onload=()=>ok(im); im.onerror=er; im.src = URL.createObjectURL(f); });
+    const k = Math.min(1, 2200/Math.max(img.width,img.height));
+    const c = document.createElement('canvas'); c.width = Math.round(img.width*k); c.height = Math.round(img.height*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    blob = await new Promise(ok=>c.toBlob(ok,'image/jpeg',0.85)); mime = 'image/jpeg'; name = name.replace(/\.\w+$/,'')+'.jpg';
+  }
+  const b64 = await new Promise((ok,er)=>{ const r = new FileReader(); r.onload=()=>ok(String(r.result).split(',')[1]); r.onerror=er; r.readAsDataURL(blob); });
+  return {name, mime, b64};
+}
+async function openArquivo(id){
+  const w = window.open('', '_blank');
+  if (w) w.document.write('<p style="font-family:sans-serif;padding:20px">Abrindo arquivo…</p>');
+  try {
+    const j = await api('getFile', {arquivo_id:id});
+    const bin = atob(j.b64); const u8 = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([u8], {type:j.mime}));
+    if (w) w.location.href = url; else { const a = document.createElement('a'); a.href=url; a.download=j.nome; a.click(); }
+  } catch(e){ if(w) w.close(); toast('Não abriu: '+e.message, true); }
+}
+const TIPOS_ARQ = ['Edital','Anexo / TR / Projeto','Planilha orçamentária','Proposta','Ata / Resultado','Recurso / Impugnação','Outro'];
+function licArquivos(l){
+  const fs = DB.Arquivos.filter(a=>a.licitacao_id===l.id).sort((a,b)=>String(b.enviado_em).localeCompare(String(a.enviado_em)));
+  return `<div class="card"><div class="row" style="margin-bottom:8px"><select id="tipoArq" style="flex:1">${TIPOS_ARQ.map(t=>`<option>${t}</option>`).join('')}</select>
+    <button class="btn" onclick="uploadLic('${l.id}')">📎 Enviar</button></div>
+    ${fs.length?fs.map(a=>`<div class="file"><span class="badge ${a.id===l.edital_arquivo_id?'b-dark':'b-gray'}">${esc(a.id===l.edital_arquivo_id?'Edital (análise)':a.tipo)}</span>
+      <span class="n">${esc(a.nome)}</span><span class="muted">${(+a.tamanho/1048576).toFixed(1)} MB</span>
+      <button class="btn sec sm" onclick="openArquivo('${a.id}')">abrir</button>
+      ${a.id!==l.edital_arquivo_id && a.mime==='application/pdf'?`<button class="btn ghost sm" title="Usar este PDF como edital na leitura da IA" onclick="save('Licitacoes',{id:'${l.id}',edital_arquivo_id:'${a.id}'})">usar como edital</button>`:''}
+      <button class="x" style="font-size:18px" onclick="if(confirm('Excluir arquivo (vai para a lixeira do Drive)?')){DB.Arquivos=DB.Arquivos.filter(x=>x.id!=='${a.id}');saveLocal();render();api('deleteFile',{arquivo_id:'${a.id}'}).catch(e=>toast(e.message,true))}">×</button></div>`).join('')
+      :'<div class="empty">Nenhum arquivo. Envie o edital, anexos, planilhas e a proposta para ter tudo à mão.</div>'}
+    <p class="muted" style="margin-bottom:0">Os arquivos ficam no seu Google Drive, pasta "ORL Licitações - Arquivos", e abrem aqui no app.</p></div>`;
+}
+async function uploadLic(licId){
+  const tipo = $('#tipoArq').value;
+  const files = await pickFile(tipo==='Planilha orçamentária' ? '' : 'application/pdf,image/*,.doc,.docx,.xls,.xlsx,.zip', true); if(!files.length) return;
+  try {
+    for (let i=0;i<files.length;i++){
+      showBusy(`Enviando ${i+1} de ${files.length}<br><b>${esc(files[i].name)}</b>`);
+      const file = await fileToB64(files[i]);
+      const j = await api('upload', {file, tipo, licitacao_id:licId});
+      DB.Arquivos.push(j.arquivo);
+      if (tipo==='Edital' && !lic(licId).edital_arquivo_id && j.arquivo.mime==='application/pdf') await save('Licitacoes',{id:licId, edital_arquivo_id:j.arquivo.id});
+    }
+    hideBusy(); saveLocal(); render(); toast('Enviado');
+    if (tipo==='Edital' && CFG.ia && confirm('Pedir à IA para ler o edital e preencher os dados agora?')) analisarEdital(licId);
+  } catch(e){ hideBusy(); toast(e.message, true); }
+}
+
+/* ---------- nova licitação / edital ---------- */
+function novaLic(){
+  $('#modal').innerHTML = `<div class="modal" onclick="if(event.target===this)closeModal()"><div class="box">
+    <div class="hd"><h3>Nova licitação</h3><button class="x" onclick="closeModal()">×</button></div>
+    <div class="choice">
+      <button onclick="closeModal();novaPorEdital()"><b>📄 Enviar o edital (PDF)</b><span class="muted">${CFG.ia?'A IA (Gemini) lê o edital, preenche órgão, prazos, valor, índices e exigências, monta o checklist e dá uma recomendação inicial.':'O PDF fica salvo na licitação. Configure a chave do Gemini para preenchimento automático.'}</span></button>
+      <button onclick="closeModal();formLic()"><b>✏️ Cadastrar manualmente</b><span class="muted">Preencher os campos você mesmo.</span></button>
+    </div></div></div>`;
+}
+async function novaPorEdital(){
+  const [f] = await pickFile('application/pdf'); if(!f) return;
+  try {
+    const file = await fileToB64(f);
+    if (!CFG.ia){
+      const r = await save('Licitacoes', {status:'Triagem', orgao:f.name.replace(/\.pdf$/i,'')});
+      showBusy('Enviando edital…'); const j = await api('upload', {file, tipo:'Edital', licitacao_id:r.id});
+      await save('Licitacoes', {id:r.id, edital_arquivo_id:j.arquivo.id}); hideBusy(); await sync(true); abrirLic(r.id); formLic(r.id); return;
+    }
+    showBusy(`<b>A IA está lendo o edital</b><br><span class="muted">${esc(f.name)}<br>Costuma levar de 1 a 3 minutos. Não feche o app.</span>`);
+    const j = await api('lerEdital', {file});
+    hideBusy(); await sync(true);
+    UI.view='licitacoes'; UI.licId=j.licitacao.id; UI.licTab='claude'; render();
+    toast(`Edital lido: ${j.itens} exigências no checklist. Revise os dados.`);
+    if (j.truncado) toast('O edital é muito longo; parte da análise pode ter ficado incompleta.', true);
+  } catch(e){ hideBusy(); toast(e.message, true); }
+}
+async function analisarEdital(licId){
+  const l = lic(licId);
+  if (!l.edital_arquivo_id){ UI.licTab='arquivos'; render(); return toast('Envie o PDF do edital na aba Arquivos (tipo Edital).', true); }
+  showBusy('<b>A IA está lendo o edital</b><br><span class="muted">1 a 3 minutos. Itens do checklist já marcados como OK são mantidos.</span>');
+  try { const j = await api('lerEdital', {licitacao_id:licId, arquivo_id:l.edital_arquivo_id}); hideBusy(); await sync(true); UI.licTab='claude'; render(); toast(`Análise atualizada · ${j.itens} exigências`); }
+  catch(e){ hideBusy(); toast(e.message, true); }
+}
+
+/* ---------- IA (Gemini) + Diário do Claude ---------- */
+function md(src){
+  const lines = esc(src||'').split('\n'); let out = '', list = null;
+  const inl = t => t.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*(?!\s)(.+?)\*/g,'$1<i>$2</i>').replace(/`([^`]+)`/g,'<code>$1</code>');
+  const close = () => { if(list){ out += `</${list}>`; list = null; } };
+  lines.forEach(raw=>{ const ln = raw.trimEnd();
+    let m;
+    if ((m = ln.match(/^#{1,6}\s+(.*)/))){ close(); out += `<h4>${inl(m[1])}</h4>`; }
+    else if ((m = ln.match(/^\s*[-*•]\s+(.*)/))){ if(list!=='ul'){ close(); out+='<ul>'; list='ul'; } out += `<li>${inl(m[1])}</li>`; }
+    else if ((m = ln.match(/^\s*\d+[.)]\s+(.*)/))){ if(list!=='ol'){ close(); out+='<ol>'; list='ol'; } out += `<li>${inl(m[1])}</li>`; }
+    else if (!ln.trim()){ close(); }
+    else { close(); out += `<p>${inl(ln)}</p>`; }
+  });
+  close(); return `<div class="md">${out}</div>`;
+}
+const recCls = r => r==='Participar'?'b-ok':r==='Participar com ressalvas'?'b-warn':r==='Não participar'?'b-bad':'b-gray';
+function licClaude(l){
+  let html = '';
+  if (!CFG.ia) html += `<div class="info">Para a IA ler editais e responder perguntas rápidas, adicione a propriedade <b>GEMINI_API_KEY</b> no Apps Script (veja o LEIAME) e toque em Sincronizar.</div>`;
+  if (l.ia_analisado_em){
+    html += `<div class="card ai"><div class="row"><h3 class="sp" style="margin:0">✦ Leitura do edital (IA)</h3><span class="badge ${recCls(l.ia_recomendacao)}">${esc(l.ia_recomendacao||'—')}</span></div>
+      <div class="muted" style="margin:4px 0 6px">Gemini · ${new Date(l.ia_analisado_em).toLocaleString('pt-BR')}</div>${md(l.ia_parecer)}</div>
+      ${l.ia_pontos_atencao?`<div class="card ai"><h3>Pontos de atenção</h3>${md(l.ia_pontos_atencao)}</div>`:''}
+      <div class="card ai"><h3>Resumo do edital</h3>${md(l.ia_resumo)}</div>
+      <div class="row" style="margin-bottom:14px"><button class="btn sec sm" onclick="analisarEdital('${l.id}')">↻ Ler o edital de novo</button>
+      <button class="btn sec sm" onclick="openArquivo('${l.edital_arquivo_id}')">Abrir edital</button></div>`;
+  } else {
+    html += `<div class="card ai empty">A IA ainda não leu o edital desta licitação.<br><br>
+      ${l.edital_arquivo_id?`<button class="btn" onclick="analisarEdital('${l.id}')">✦ Ler edital com a IA</button>`:`<button class="btn" onclick="UI.licTab='arquivos';render()">Enviar o PDF do edital</button>`}</div>`;
+  }
+  html += diarioBox(l.id, ['Parecer completo: vale a pena participar?','Revisar exigências de qualificação técnica','Minuta de impugnação dos pontos restritivos','Estratégia de preço e BDI para esta disputa']);
+  html += chatBox(l.id, [
+    'O que falta para a ORL se habilitar?','Há cláusulas que cabem impugnação?','Minuta de pedido de esclarecimento',
+    'Quais atestados/CATs preciso apresentar?','Riscos de execução e de preço','Checklist da proposta de preços'], !!l.edital_arquivo_id);
+  return html;
+}
+function claudeView(){
+  const ativas = DB.Licitacoes.filter(l=>ATIVOS.includes(l.status));
+  return `<h2>✦ Claude</h2>
+  <p class="muted" style="margin-top:0">Pedidos ao Claude ficam no Diário e são respondidos na rotina diária (à noite). Relatórios semanais aparecem aqui também. Para respostas na hora, use a pergunta rápida (Gemini).</p>
+  ${diarioBox('', ['Relatório da carteira: o que priorizar?','Quais documentos renovar e quando','Plano para melhorar índices e PL','Até que valor de edital a ORL consegue disputar?'])}
+  <div class="card ai"><h3>Leitura dos editais pela IA</h3>${ativas.length?`<div class="list">${ativas.map(l=>`<div class="it" onclick="abrirLic('${l.id}');UI.licTab='claude';render()">
+    <div class="main"><div class="t">${esc(l.orgao)} ${esc(l.numero)}</div><div class="s">${esc(l.objeto)}</div></div>
+    <span class="badge ${l.ia_recomendacao?recCls(l.ia_recomendacao):'b-gray'}">${esc(l.ia_recomendacao||'não analisada')}</span></div>`).join('')}</div>`:'<div class="empty">Nenhuma licitação em andamento.</div>'}</div>
+  ${!CFG.ia?`<div class="info">Pergunta rápida: adicione a propriedade <b>GEMINI_API_KEY</b> no Apps Script e toque em Sincronizar.</div>`:''}
+  ${chatBox('global', ['Quais documentos vencem este mês?','Resumo dos prazos da semana','Até que valor de edital a ORL consegue disputar?','Quais erros mais desclassificam em obras?'], false)}`;
+}
+
+/* ---------- Diário (pedidos ao Claude) ---------- */
+const ehClaude = d => String(d.autor||'').toLowerCase()==='claude';
+function diarioOrd(d){ return String(d.criado_em || d.data || ''); }
+function diarioBox(licId, sugestoes){
+  const itens = DB.Diario.filter(d => licId ? d.licitacao_id===licId : true);
+  const respostas = {}; itens.filter(d=>ehClaude(d) && d.ref_id).forEach(d=>{ (respostas[d.ref_id] = respostas[d.ref_id] || []).push(d); });
+  const raiz = itens.filter(d => !ehClaude(d) || !d.ref_id || !itens.some(p=>p.id===d.ref_id)).sort((a,b)=>diarioOrd(b).localeCompare(diarioOrd(a)));
+  const licNome = id => { const l = lic(id); return l ? `${l.orgao||''} ${l.numero||''}`.trim() : ''; };
+  const bloco = d => {
+    const quando = fmtD(String(d.data||d.criado_em||'').slice(0,10));
+    const ctx = !licId && d.licitacao_id ? ` · <a href="#" onclick="event.preventDefault();abrirLic('${d.licitacao_id}');UI.licTab='claude';render()">${esc(licNome(d.licitacao_id))}</a>` : '';
+    if (ehClaude(d)) return `<div class="msg assistant"><div class="muted" style="font-size:12px;margin-bottom:4px">✦ Claude · <span class="badge b-ai">${esc(d.tipo||'Resposta')}</span> · ${quando}${ctx}</div>${md(d.texto)}
+      <button class="cp" onclick="navigator.clipboard.writeText(DB.Diario.find(x=>x.id==='${d.id}').texto).then(()=>toast('Copiado'))">copiar</button></div>`;
+    const rs = (respostas[d.id]||[]).sort((a,b)=>diarioOrd(a).localeCompare(diarioOrd(b)));
+    return `<div class="msg user"><div style="font-size:12px;opacity:.75;margin-bottom:3px">Pedido · ${quando}${ctx.replace('<a ','<a style="color:#fff" ')}</div>${esc(d.texto)}</div>
+      ${rs.length ? rs.map(bloco).join('') : `<div class="msg assistant" style="padding:7px 12px"><span class="badge b-warn">aguardando o Claude</span> <span class="muted" style="font-size:12px">responde na rotina da noite</span>
+        <button class="cp" style="color:var(--bad)" onclick="if(confirm('Cancelar este pedido?'))del('Diario','${d.id}')">cancelar</button></div>`}`;
+  };
+  const sel = !licId ? `<select id="dlic" style="margin-bottom:8px"><option value="">Pedido geral (toda a carteira)</option>${DB.Licitacoes.filter(l=>ATIVOS.includes(l.status)).map(l=>`<option value="${l.id}">${esc(licNome(l.id))}</option>`).join('')}</select>` : '';
+  const k = licId || 'geral';
+  return `<div class="card ai"><h3>Diário com o Claude</h3>
+    ${sel}
+    <div class="chatin"><textarea id="dp_${k}" placeholder="Escreva um pedido para o Claude (análise, minuta, revisão)…"></textarea>
+    <button class="btn" onclick="enviarPedido('${licId}')">Enviar</button></div>
+    <div class="chips" style="flex-wrap:wrap;margin-top:8px">${sugestoes.map(s=>`<button class="chip" onclick="document.getElementById('dp_${k}').value=${JSON.stringify(s).replace(/"/g,'&quot;')}">${esc(s)}</button>`).join('')}</div>
+    <div class="chat" style="margin-top:6px">${raiz.length ? raiz.slice(0,30).map(bloco).join('') : '<div class="empty" style="padding:10px">Nenhum pedido ainda.</div>'}</div></div>`;
+}
+async function enviarPedido(licId){
+  const k = licId || 'geral';
+  const ta = $('#dp_'+k); const texto = (ta && ta.value || '').trim(); if(!texto) return toast('Escreva o pedido', true);
+  const alvo = licId || ($('#dlic') ? $('#dlic').value : '');
+  const agora = new Date();
+  await save('Diario', {data: agora.toISOString().slice(0,10), licitacao_id: alvo, autor:'Usuário', tipo:'Pedido', texto, ref_id:'', criado_em: agora.toISOString()});
+  toast('Pedido registrado. O Claude responde na rotina da noite.');
+}
+
+function chatKey(ctx){ return 'orl_chat_'+ctx; }
+function chatGet(ctx){ try { return JSON.parse(localStorage.getItem(chatKey(ctx))||'[]'); } catch(e){ return []; } }
+function chatBox(ctx, sugestoes, temEdital){
+  const ms = chatGet(ctx);
+  return `<div class="card"><div class="row" style="margin-bottom:8px"><h3 class="sp" style="margin:0">Pergunta rápida <span class="badge b-gray">Gemini</span></h3>
+    ${ms.length?`<button class="btn ghost sm" onclick="localStorage.removeItem('${chatKey(ctx)}');render()">Limpar conversa</button>`:''}</div>
+    <div class="chat" id="chat_${ctx}">${ms.map((m,i)=>m.role==='user'?`<div class="msg user">${esc(m.content)}</div>`
+      :`<div class="msg assistant">${md(m.content)}<button class="cp" onclick="copiar('${ctx}',${i})">copiar</button></div>`).join('')}</div>
+    ${!ms.length?`<div class="chips" style="flex-wrap:wrap">${sugestoes.map(s=>`<button class="chip" onclick="enviarChat('${ctx}',${JSON.stringify(s).replace(/"/g,'&quot;')})">${esc(s)}</button>`).join('')}</div>`:''}
+    <div class="chatin"><textarea id="in_${ctx}" placeholder="Escreva sua pergunta…" onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey))enviarChat('${ctx}')"></textarea>
+    <button class="btn" onclick="enviarChat('${ctx}')">Enviar</button></div>
+    ${temEdital?`<label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-weight:500"><input type="checkbox" id="ed_${ctx}" style="width:auto"> Consultar o PDF do edital nesta pergunta (mais preciso, mais lento)</label>`:''}
+    <p class="muted" style="margin-bottom:0">Resposta na hora, gerada pelo Gemini com os dados do app. Para análises mais profundas, use o Diário com o Claude. Confira sempre no edital.</p></div>`;
+}
+function copiar(ctx,i){ const m = chatGet(ctx)[i]; if(m) navigator.clipboard.writeText(m.content).then(()=>toast('Copiado')); }
+async function enviarChat(ctx, texto){
+  if(!CFG.ia) return toast('Configure a chave do Gemini (GEMINI_API_KEY) no Apps Script.', true);
+  const ta = $('#in_'+ctx); const q = (texto || (ta && ta.value) || '').trim(); if(!q) return;
+  const ms = chatGet(ctx); ms.push({role:'user', content:q}); localStorage.setItem(chatKey(ctx), JSON.stringify(ms));
+  const inclEd = !!($('#ed_'+ctx) && $('#ed_'+ctx).checked);
+  render();
+  const box = $('#chat_'+ctx); if(box){ box.insertAdjacentHTML('beforeend','<div class="msg assistant" id="typing"><span class="muted">✦ Gemini está pensando…</span></div>'); box.lastElementChild.scrollIntoView({block:'center'}); }
+  try {
+    const j = await api('chat', {messages:ms, licitacao_id: ctx==='global'?'':ctx, incluir_edital:inclEd});
+    ms.push({role:'assistant', content:j.resposta});
+  } catch(e){ ms.pop(); toast(e.message, true); if(ta) ta.value = q; }
+  localStorage.setItem(chatKey(ctx), JSON.stringify(ms)); render();
+  const b2 = $('#chat_'+ctx); if(b2 && b2.lastElementChild) b2.lastElementChild.scrollIntoView({block:'start'});
+}
+
+/* ---------- config ---------- */
+function configView(){
+  return `<h2>Configurações</h2>
+  <div class="card"><h3>Conexão</h3><dl class="kv"><dt>Backend</dt><dd style="font-size:12px">${esc(CFG.url)}</dd>
+    <dt>Última sincronização</dt><dd>${CFG.lastSync?new Date(CFG.lastSync).toLocaleString('pt-BR'):'—'}</dd></dl>
+    <div class="row" style="margin-top:12px"><button class="btn sec" onclick="sync()">Sincronizar agora</button>
+    <button class="btn danger" onclick="if(confirm('Desconectar este aparelho?')){localStorage.removeItem('${LS.cfg}');localStorage.removeItem('${LS.db}');CFG={};DB={Licitacoes:[],Documentos:[],Checklist:[],Balancos:[],Arquivos:[],Historico:[],Diario:[]};render()}">Desconectar</button></div></div>
+  <div class="card"><h3>Exportar</h3><p class="muted">Os dados ficam na planilha Google do backend. Aqui você baixa uma cópia em JSON.</p>
+    <button class="btn sec" onclick="exportJSON()">Baixar backup (JSON)</button></div>
+  <div class="card"><h3>Sobre</h3><p class="muted" style="margin:0">ORL Licitações · versão ${APP_VERSAO} · ORL Construtora LTDA ME. Checklist com base nos arts. 62 a 70 da Lei 14.133/2021 — confira sempre o edital, que prevalece.</p></div>`;
+}
+function download(name, content, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([content],{type})); a.download = name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000); }
+function exportJSON(){ download(`orl-licitacoes-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(DB,null,2), 'application/json'); }
+function exportICS(id){
+  const l = lic(id); const ev = [];
+  const add = (d, h, t) => { if(!d) return; const dt = d.replace(/-/g,''); const hh = h ? h.replace(':','')+'00' : '';
+    ev.push(['BEGIN:VEVENT', `UID:${id}-${t.replace(/\W/g,'')}@orl-licitacoes`, hh?`DTSTART;TZID=America/Sao_Paulo:${dt}T${hh}`:`DTSTART;VALUE=DATE:${dt}`,
+      `SUMMARY:${t} — ${l.orgao} ${l.numero}`.replace(/[,;]/g,' '), `DESCRIPTION:${(l.objeto||'').replace(/\n/g,' ').replace(/[,;]/g,' ')}`,
+      'BEGIN:VALARM','TRIGGER:-P1D','ACTION:DISPLAY','DESCRIPTION:Lembrete','END:VALARM','END:VEVENT'].join('\r\n')); };
+  add(l.data_sessao, l.hora_sessao, 'Sessão pública'); add(l.data_impugnacao,'', 'Limite impugnação');
+  add(l.data_esclarecimento,'', 'Limite esclarecimento'); add(l.data_visita,'', 'Visita técnica');
+  if(!ev.length) return toast('Cadastre ao menos uma data', true);
+  download(`licitacao-${(l.numero||id).replace(/\W/g,'-')}.ics`, ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//ORL//Licitacoes//PT',...ev,'END:VCALENDAR'].join('\r\n'), 'text/calendar');
+}
+
+/* ---------- atualização automática ---------- */
+async function checarVersao(){
+  try {
+    const r = await fetch('versao.json?t='+Date.now(), {cache:'no-store'}); if(!r.ok) return;
+    const v = (await r.json()).versao;
+    if (v && v !== APP_VERSAO && sessionStorage.getItem('orl_upd') !== v){
+      sessionStorage.setItem('orl_upd', v);
+      const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+      if (reg) await reg.update().catch(()=>{});
+      if ('caches' in window){ const ks = await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k))); }
+      location.reload();
+    }
+  } catch(e){}
+}
+
+/* ---------- start ---------- */
+render();
+if (CFG.url && CFG.token) sync(true);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+if (location.protocol.startsWith('http')) { checarVersao(); document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) checarVersao(); }); }
+</script>
+</body>
+</html>
