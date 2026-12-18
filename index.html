@@ -266,7 +266,7 @@ const CHECK_PADRAO = [
 ];
 
 /* ---------------- versão ---------------- */
-const APP_VERSAO = '3.1.3'; // manter igual em sw.js e versao.json (testes/verificar.js confere)
+const APP_VERSAO = '3.2.0'; // manter igual em sw.js e versao.json (testes/verificar.js confere)
 
 /* ---------------- estado ---------------- */
 const LS = {cfg:'orl_lic_cfg', db:'orl_lic_db'};
@@ -1213,7 +1213,7 @@ const SECOES = [
   {k:'cronograma',    t:'Cronograma',      s:'Prazos e etapas',       i:'cal',      dataL:'Prazo', status:['Não iniciada','Em andamento','Concluída','Atrasada']},
   {k:'materiais',     t:'Materiais',       s:'Compras e insumos',     i:'cubo',     valor:true, qtd:true, status:['Solicitado','Cotando','Comprado','Entregue']},
   {k:'equipe',        t:'Equipe',          s:'Mão de obra',           i:'pessoas',  tituloL:'Nome / função', tipoL:'Vínculo', tipos:['Própria','Terceirizada','Empreiteiro'], status:['Ativo','Desmobilizado']},
-  {k:'medicoes',      t:'Medições',        s:'Serviços executados',   i:'prancheta', valor:true, receb:true, pdf:true, tituloL:'Medição (nº / descrição)', dataL:'Data da medição', valorL:'Valor medido (R$)', status:['Em elaboração','Enviada','Aprovada','Paga parcialmente','Paga']},
+  {k:'medicoes',      t:'Medições',        s:'Serviços executados',   i:'prancheta', valor:true, receb:true, pdf:true, tituloL:'Medição ou aditivo (nº / descrição)', dataL:'Data', valorL:'Valor (R$)', tipoL:'Tipo', tipos:['Medição','Aditivo'], status:['Em elaboração','Enviada','Aprovada','Paga parcialmente','Paga']},
   {k:'diario',        t:'Diário de obra',  s:'Fotos e ocorrências',   i:'camera',   tituloL:'Resumo do dia', tipoL:'Clima', tipos:['Ensolarado','Nublado','Chuvoso','Impraticável'], fotos:true, pdf:true},
   {k:'financeiro',    t:'Financeiro',      s:'Custos e pagamentos',   i:'carteira', valor:true, tipoL:'Lançamento', tipos:['Despesa','Receita'], status:['A pagar','Pago','A receber','Recebido'], pdf:true},
   {k:'qualidade',     t:'Qualidade e SST', s:'Inspeções e segurança', i:'escudo',   tipoL:'Tipo', tipos:['Inspeção de qualidade','DDS','Inspeção de segurança','Não conformidade','Acidente / incidente','Treinamento'], status:['Aberto','Em tratamento','Encerrado']}
@@ -1331,15 +1331,18 @@ function secaoView(){
         <div class="kpi"><div class="v" style="font-size:17px">${brl(d)}</div><div class="l">Despesas</div></div>
         <div class="kpi" style="border-left-color:var(--gray)"><div class="v" style="font-size:17px">${brl(r-d)}</div><div class="l">Saldo</div></div></div>`; }
     else if (sc.k==='medicoes'){ const R = resumoMed(o, its);
-      tot = `${!R.contrato?`<div class="info">Informe o <b>valor do contrato</b> da obra para acompanhar o saldo a medir.${ME().master?` <a href="#" onclick="event.preventDefault();formObra('${o.id}')">Editar obra</a>`:''}</div>`:''}
+      const comp = [R.base?`contrato ${brl(R.base)}`:'', R.somaOrc?`+ orçamentos aprovados ${brl(R.somaOrc)}`:'', R.somaAd?`+ aditivos ${brl(R.somaAd)}`:''].filter(Boolean).join(' ');
+      tot = `${!R.base?`<div class="info">Informe o <b>valor do contrato</b> da obra para acompanhar o saldo a medir.${ME().master?` <a href="#" onclick="event.preventDefault();formObra('${o.id}')">Editar obra</a>`:''}</div>`:''}
       <div class="grid kpis" style="margin-bottom:8px">
-        <div class="kpi" style="border-left-color:var(--gray)"><div class="v" style="font-size:16px">${R.contrato?brl(R.contrato):'—'}</div><div class="l">Valor do contrato</div></div>
+        <div class="kpi" style="border-left-color:var(--gray)"><div class="v" style="font-size:16px">${R.contrato?brl(R.contrato):'—'}</div><div class="l">Valor do contrato${(R.somaOrc||R.somaAd)?' atualizado':''}${comp&&(R.somaOrc||R.somaAd)?`<br><span style="font-size:11px">${comp}</span>`:''}</div></div>
         <div class="kpi"><div class="v" style="font-size:16px">${brl(R.medido)}</div><div class="l">Medido acumulado${R.contrato?` · ${dec(R.pct,1)}%`:''}</div></div>
         <div class="kpi" style="border-left-color:var(--ok)"><div class="v" style="font-size:16px">${brl(R.recebido)}</div><div class="l">Recebido</div></div>
         <div class="kpi" style="border-left-color:var(--blue)"><div class="v" style="font-size:16px">${brl(R.aReceber)}</div><div class="l">A receber (medido − recebido)</div></div>
         <div class="kpi" style="border-left-color:#999"><div class="v" style="font-size:16px">${R.contrato?brl(R.saldo):'—'}</div><div class="l">Saldo a medir</div></div></div>
       ${R.contrato?`<div class="barra2"><i style="width:${Math.min(100,R.recebido/R.contrato*100)}%;background:var(--ok)"></i><i style="width:${Math.max(0,Math.min(100,R.aReceber/R.contrato*100))}%;background:var(--blue)"></i></div>
         <div class="muted" style="font-size:12px;margin:4px 0 12px"><span style="color:var(--ok)">■</span> recebido · <span style="color:var(--blue)">■</span> medido a receber · <span style="color:#bbb">■</span> a medir</div>`:''}`; }
+    else if (sc.k==='orcamentos'){ const t = its.reduce((s,i)=>s+(num(i.valor)||0),0), ap = orcAprovados(o).reduce((s,i)=>s+(num(i.valor)||0),0);
+      tot = `<p class="muted" style="margin-top:0">Total: <b>${brl(t)}</b> · Somando ao contrato (Aditivo, Cotação ou Composição aprovados): <b style="color:var(--blue)">${brl(ap)}</b></p>`; }
     else { const t = its.reduce((s,i)=>s+(num(i.valor)||0),0); tot = `<p class="muted" style="margin-top:0">Total: <b>${brl(t)}</b></p>`; }
   }
   const nArq = id => DB.Arquivos.filter(a=>a.obra_item_id===id).length;
@@ -1351,7 +1354,7 @@ function secaoView(){
       <div class="s">${[i.data?fmtD(i.data):'', i.tipo, i.responsavel, sc.qtd&&i.quantidade?`${dec(i.quantidade,2)} ${esc(i.unidade||'')}`:''].filter(Boolean).join(' · ')}</div>
       ${i.descricao?`<div class="s">${esc(String(i.descricao).slice(0,140))}</div>`:''}</div>
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${i.status?`<span class="badge b-gray">${esc(i.status)}</span>`:''}
-      ${sc.valor&&i.valor?`<b style="font-size:14px;${i.tipo==='Receita'?'color:var(--ok)':''}">${brl(i.valor)}</b>`:''}${sc.receb&&recebidoMed(i)?`<span class="muted" style="font-size:12px;color:var(--ok)">recebido ${brl(recebidoMed(i))}</span>`:''}${nArq(i.id)?`<span class="muted" style="font-size:12px">📎 ${nArq(i.id)}</span>`:''}</div></div>`).join('')}</div>`
+      ${sc.valor&&i.valor?`<b style="font-size:14px;${i.tipo==='Receita'?'color:var(--ok)':''}${sc.k==='medicoes'&&ehAditivo(i)?'color:var(--blue)':''}">${sc.k==='medicoes'&&ehAditivo(i)?'+ ':''}${brl(i.valor)}</b>`:''}${sc.k==='medicoes'&&ehAditivo(i)?'<span class="badge b-blue">aditivo</span>':''}${sc.receb&&recebidoMed(i)?`<span class="muted" style="font-size:12px;color:var(--ok)">recebido ${brl(recebidoMed(i))}</span>`:''}${nArq(i.id)?`<span class="muted" style="font-size:12px">📎 ${nArq(i.id)}</span>`:''}</div></div>`).join('')}</div>`
       : `<div class="empty">Nenhum registro em ${sc.t}.</div>`}</div>`, 'Obras', 'UI.secao=null;render()');
 }
 function formItem(id){
@@ -1378,7 +1381,7 @@ function formItem(id){
   async fd => {
     if (sc.valor) { const n = num(fd.valor); fd.valor = n===null?'':String(n); }
     if (sc.qtd) { const n = num(fd.quantidade); fd.quantidade = n===null?'':String(n); }
-    if (sc.receb) { const n = num(fd.valor_recebido); fd.valor_recebido = n===null?'':String(n); if (fd.status==='Paga' && !fd.valor_recebido) fd.valor_recebido = fd.valor; }
+    if (sc.receb) { const n = num(fd.valor_recebido); fd.valor_recebido = n===null?'':String(n); if (fd.tipo==='Aditivo') { fd.valor_recebido = ''; fd.data_recebimento = ''; } else if (fd.status==='Paga' && !fd.valor_recebido) fd.valor_recebido = fd.valor; }
     fd.obra_id = obraId; fd.secao = sc.k; if (id) fd.id = id;
     const r = await save('ObraItens', fd);
     for (let k=0;k<pendentes.length;k++){
@@ -1582,10 +1585,11 @@ async function pdfFinanceiro(o, de, ate){
   rodapePDF(doc); doc.save(nomeArq(`Extrato financeiro - ${obraNome(o)}.pdf`));
 }
 async function pdfMedicoes(o, de, ate){
-  const todas = DB.ObraItens.filter(i=>i.obra_id===o.id && i.secao==='medicoes').sort((a,b)=>String(a.data).localeCompare(String(b.data)));
+  const tudo = DB.ObraItens.filter(i=>i.obra_id===o.id && i.secao==='medicoes').sort((a,b)=>String(a.data).localeCompare(String(b.data)));
+  const R = resumoMed(o, tudo);
+  const todas = tudo.filter(i=>!ehAditivo(i));
   const its = todas.filter(i=>noPeriodo(i.data,de,ate));
-  if (!its.length) throw new Error('Nenhuma medição no período escolhido.');
-  const R = resumoMed(o, todas);
+  if (!its.length && !R.contrato) throw new Error('Nenhuma medição no período escolhido.');
   const doc = await novoPDF('Extrato de medições', `${obraNome(o)}${o.cliente?`\nContratante: ${o.cliente}`:''}\n${periodoTxt(de,ate)}`, true);
   let y = blocoResumo(doc, o.cliente?40:36, [['Valor do contrato', R.contrato?brlP(R.contrato):'não informado', [37,39,42]], ['Medido acumulado', brlP(R.medido)+(R.contrato?` (${dec(R.pct,1)}%)`:''), [181,26,33]],
     ['Recebido', brlP(R.recebido), [30,125,58]], ['A receber', brlP(R.aReceber), [31,95,168]], ['Saldo a medir', R.contrato?brlP(R.saldo):'—', [120,120,120]]]);
@@ -1597,6 +1601,13 @@ async function pdfMedicoes(o, de, ate){
     foot:[['Totais do período','',brlP(sm(i=>num(i.valor)||0)),'','',brlP(sm(recebidoMed)),'',brlP(sm(i=>(num(i.valor)||0)-recebidoMed(i))),'']],
     footStyles:{fillColor:[240,240,240], textColor:[37,39,42], fontStyle:'bold'},
     columnStyles:{1:{cellWidth:22},2:{halign:'right',cellWidth:30},3:{halign:'right',cellWidth:30},4:{halign:'right',cellWidth:16},5:{halign:'right',cellWidth:30},6:{cellWidth:22},7:{halign:'right',cellWidth:30},8:{cellWidth:30}}}));
+  // composição do valor do contrato
+  const comp = [['Contrato (valor cadastrado na obra)', '', brlP(R.base)]]
+    .concat(R.orcs.map(i=>[`Orçamento aprovado · ${i.tipo}: ${i.titulo||''}`, fmtD(i.data), brlP(i.valor)]))
+    .concat(R.adits.map(i=>[`Aditivo: ${i.titulo||''}`, fmtD(i.data), brlP(i.valor)]));
+  doc.autoTable(Object.assign({}, TAB, {startY: doc.lastAutoTable.finalY + 8, head:[['Composição do valor do contrato','Data','Valor']], body: comp,
+    foot:[['Valor do contrato atualizado','',brlP(R.contrato)]], footStyles:{fillColor:[240,240,240], textColor:[37,39,42], fontStyle:'bold'},
+    tableWidth: 160, columnStyles:{1:{cellWidth:24},2:{halign:'right',cellWidth:34}}}));
   rodapePDF(doc); doc.save(nomeArq(`Extrato de medicoes - ${obraNome(o)}.pdf`));
 }
 async function fotoParaPDF(arqId){
@@ -1652,10 +1663,17 @@ async function pdfDiario(o, de, ate, comFotos){
 }
 
 /* ---------- medições: resumo do contrato ---------- */
-function recebidoMed(i){ const r = num(i.valor_recebido); if (r!==null) return r; return i.status==='Paga' ? (num(i.valor)||0) : 0; }
+const ehAditivo = i => i.tipo==='Aditivo';
+const TIPOS_ORC_CONTRATO = ['Aditivo','Cotação','Composição'];
+function recebidoMed(i){ if (ehAditivo(i)) return 0; const r = num(i.valor_recebido); if (r!==null) return r; return i.status==='Paga' ? (num(i.valor)||0) : 0; }
+/** Orçamentos que somam ao contrato: Aditivo, Cotação ou Composição com situação Aprovado. */
+function orcAprovados(o){ return DB.ObraItens.filter(i=>i.obra_id===o.id && i.secao==='orcamentos' && i.status==='Aprovado' && TIPOS_ORC_CONTRATO.includes(i.tipo)); }
 function resumoMed(o, its){
-  const contrato = num(o.valor_contrato)||0, medido = its.reduce((s,i)=>s+(num(i.valor)||0),0), recebido = its.reduce((s,i)=>s+recebidoMed(i),0);
-  return {contrato, medido, recebido, aReceber: medido-recebido, saldo: contrato-medido, pct: contrato ? medido/contrato*100 : 0};
+  const meds = its.filter(i=>!ehAditivo(i)), adits = its.filter(ehAditivo), orcs = orcAprovados(o);
+  const base = num(o.valor_contrato)||0, somaOrc = orcs.reduce((s,i)=>s+(num(i.valor)||0),0), somaAd = adits.reduce((s,i)=>s+(num(i.valor)||0),0);
+  const contrato = base + somaOrc + somaAd;
+  const medido = meds.reduce((s,i)=>s+(num(i.valor)||0),0), recebido = meds.reduce((s,i)=>s+recebidoMed(i),0);
+  return {base, somaOrc, somaAd, orcs, adits, contrato, medido, recebido, aReceber: medido-recebido, saldo: contrato-medido, pct: contrato ? medido/contrato*100 : 0};
 }
 
 /* ---------- atualização automática ---------- */
