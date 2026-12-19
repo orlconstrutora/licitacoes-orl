@@ -268,7 +268,7 @@ const CHECK_PADRAO = [
 ];
 
 /* ---------------- versão ---------------- */
-const APP_VERSAO = '3.3.0'; // manter igual em sw.js e versao.json (testes/verificar.js confere)
+const APP_VERSAO = '3.3.1'; // manter igual em sw.js e versao.json (testes/verificar.js confere)
 
 /* ---------------- estado ---------------- */
 const LS = {cfg:'orl_lic_cfg', db:'orl_lic_db'};
@@ -1564,12 +1564,14 @@ async function novoPDF(titulo, sub, deitado, obraRef){
   const doc = new window.jspdf.jsPDF({unit:'mm', format:'a4', orientation: deitado?'landscape':'portrait'});
   const W = doc.internal.pageSize.getWidth();
   const logo = await logoPDF();
-  if (logo) doc.addImage(logo, 'PNG', 14, 10, 38, 18.3);
+  // logo da ORL (28 x 13,5 mm), centralizada na faixa do cabeçalho (y 11 a 28)
+  const LW = 28, LH = 13.5, LY = 12.5;
+  if (logo) doc.addImage(logo, 'PNG', 14, LY, LW, LH);
   const lo = await logoObraDados(obraRef);
-  if (lo){ // logo do cliente/parceiro ao lado da logo da ORL
-    doc.setDrawColor(210); doc.setLineWidth(0.3); doc.line(56, 11, 56, 28);
-    const maxW = 40, maxH = 17, r = lo.w/lo.h; let w = maxW, h = w/r; if (h > maxH){ h = maxH; w = h*r; }
-    doc.addImage(lo.data, 'PNG', 60, 10 + (18.3-h)/2, w, h);
+  if (lo){ // logo do cliente/parceiro ao lado da logo da ORL, mesma altura
+    doc.setDrawColor(210); doc.setLineWidth(0.3); doc.line(14 + LW + 4, LY, 14 + LW + 4, LY + LH);
+    const maxW = 32, maxH = LH, r = lo.w/lo.h; let w = maxW, h = w/r; if (h > maxH){ h = maxH; w = h*r; }
+    doc.addImage(lo.data, 'PNG', 14 + LW + 8, LY + (LH-h)/2, w, h);
   }
   doc.setFont('helvetica','bold'); doc.setFontSize(14); doc.setTextColor(37,39,42);
   doc.text(titulo, W-14, 17, {align:'right'});

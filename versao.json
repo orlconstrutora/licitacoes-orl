@@ -1,5 +1,5 @@
 {
-  "versao": "3.3.0",
+  "versao": "3.3.1",
   "data": "2026-12-19",
-  "notas": "Logomarca do cliente no cadastro da obra, exibida ao lado da logo da ORL nos PDFs da obra."
+  "notas": "Logos menores no cabeçalho dos PDFs."
 }
