@@ -174,6 +174,8 @@ body.semnav{padding-bottom:20px}
 .segs{display:inline-flex;border:1px solid #cfcfcf;border-radius:20px;overflow:hidden}.segs button{border:0;background:#fff;font-size:12px;padding:4px 10px;cursor:pointer;color:var(--mut)}
 .segs button.on{background:var(--gray);color:#fff}
 .barra2{display:flex;height:10px;background:#e6e6e6;border-radius:6px;overflow:hidden}.barra2 i{display:block;height:100%}
+.logoprev{width:110px;height:64px;border:1px dashed #cfcfcf;border-radius:8px;display:grid;place-items:center;background:#fff;flex:none;overflow:hidden;font-size:12px;text-align:center}
+.logoprev img{max-width:100%;max-height:100%;object-fit:contain}
 </style>
 </head>
 <body>
@@ -266,7 +268,7 @@ const CHECK_PADRAO = [
 ];
 
 /* ---------------- versão ---------------- */
-const APP_VERSAO = '3.2.3'; // manter igual em sw.js e versao.json (testes/verificar.js confere)
+const APP_VERSAO = '3.3.0'; // manter igual em sw.js e versao.json (testes/verificar.js confere)
 
 /* ---------------- estado ---------------- */
 const LS = {cfg:'orl_lic_cfg', db:'orl_lic_db'};
@@ -1406,15 +1408,40 @@ function formItem(id){
 }
 function formObra(id){
   const o = id ? obra(id) : {status:'Planejamento', codigo: String(DB.Obras.length+1).padStart(3,'0')};
+  let logoNovo = null, removerLogo = false;
   modal(id?'Editar obra':'Nova obra', `
     <div class="fg">${inp('codigo','Código', o.codigo,'text','001')}${inp('nome','Nome da obra', o.nome,'text','Reforma Comercial')}</div>
     <div class="fg">${inp('cliente','Cliente / contratante', o.cliente)}${inp('responsavel','Responsável técnico', o.responsavel)}</div>
     <div class="fg">${inp('endereco','Endereço', o.endereco)}${inp('cidade_uf','Cidade/UF', o.cidade_uf)}</div>
     <div class="fg">${sel('status','Situação', o.status, ST_OBRA)}${inp('inicio','Início', o.inicio,'date')}${inp('termino_previsto','Término previsto', o.termino_previsto,'date')}
       ${inp('valor_contrato','Valor do contrato (R$)', o.valor_contrato?dec(o.valor_contrato):'')}</div>
+    <fieldset class="fs"><legend>Logomarca do cliente / parceiro</legend>
+      <div class="row" style="gap:12px"><div id="logoPrev" class="logoprev">${o.logo_arquivo_id?'<span class="muted">carregando…</span>':'<span class="muted">sem logo</span>'}</div>
+        <div class="sp"><p class="muted" style="margin:0 0 8px;font-size:13px">Aparece ao lado da logo da ORL nos PDFs desta obra (extratos e diário). Use PNG ou JPG, de preferência com fundo transparente ou branco.</p>
+          <div class="row"><button type="button" class="btn sec sm" onclick="obraLogoEscolher()">📎 ${o.logo_arquivo_id?'Trocar logo':'Carregar logo'}</button>
+          ${o.logo_arquivo_id?`<button type="button" class="btn ghost sm" onclick="obraLogoRemover()">Remover</button>`:''}</div></div></div></fieldset>
     ${txt('obs','Observações', o.obs)}`,
-  async fd => { const n = num(fd.valor_contrato); fd.valor_contrato = n===null?'':String(n); if(id) fd.id = id; await save('Obras', fd); },
+  async fd => {
+    const n = num(fd.valor_contrato); fd.valor_contrato = n===null?'':String(n); if(id) fd.id = id;
+    if (removerLogo && !logoNovo) fd.logo_arquivo_id = '';
+    const r = await save('Obras', fd);
+    if (logoNovo){
+      try { showBusy('Enviando logomarca…'); const file = await fileToB64(logoNovo);
+        const j = await api('upload', {file, tipo:'Logo', obra_id:r.id, secao:'Logomarca'}); DB.Arquivos.push(j.arquivo);
+        await save('Obras', {id:r.id, logo_arquivo_id:j.arquivo.id}); delete __logoObra[r.id]; }
+      catch(e){ toast('Logo não enviada: '+e.message, true); }
+      hideBusy();
+    } else if (removerLogo) delete __logoObra[r.id];
+  },
   id ? `<button type="button" class="btn danger sm" onclick="if(confirm('Excluir esta obra? (só é possível se não tiver registros)')){closeModal();del('Obras','${id}')}">Excluir</button>` : '');
+  const prev = $('#logoPrev');
+  if (o.logo_arquivo_id) logoObraDados(o).then(l => { if (prev && l) prev.innerHTML = `<img src="${l.data}" alt="logo">`; else if (prev) prev.innerHTML = '<span class="muted">não carregou</span>'; });
+  window.obraLogoEscolher = async () => {
+    const [f] = await pickFile('image/png,image/jpeg,image/webp'); if (!f) return;
+    logoNovo = f; removerLogo = false; __sujo = true;
+    prev.innerHTML = `<img src="${URL.createObjectURL(f)}" alt="logo">`;
+  };
+  window.obraLogoRemover = () => { logoNovo = null; removerLogo = true; __sujo = true; prev.innerHTML = '<span class="muted">será removida ao salvar</span>'; };
 }
 
 /* ---------- acesso master ---------- */
@@ -1515,19 +1542,39 @@ async function logoPDF(){
   try { const b = await (await fetch('logo.png')).blob(); __logo = await new Promise(ok=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.readAsDataURL(b); }); } catch(e){ __logo = ''; }
   return __logo;
 }
+const __logoObra = {};
+/** Baixa a logo da obra (uma vez por sessão) e devolve PNG reduzido + proporção. */
+async function logoObraDados(o){
+  if (!o || !o.logo_arquivo_id) return null;
+  if (__logoObra[o.id] && __logoObra[o.id].arq === o.logo_arquivo_id) return __logoObra[o.id];
+  try {
+    const j = await api('getFile', {arquivo_id:o.logo_arquivo_id});
+    const img = await new Promise((ok,er)=>{ const im = new Image(); im.onload=()=>ok(im); im.onerror=er; im.src = `data:${j.mime};base64,${j.b64}`; });
+    const k = Math.min(1, 600/Math.max(img.width,img.height));
+    const c = document.createElement('canvas'); c.width = Math.max(1,Math.round(img.width*k)); c.height = Math.max(1,Math.round(img.height*k));
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    return (__logoObra[o.id] = {arq:o.logo_arquivo_id, data:c.toDataURL('image/png'), w:c.width, h:c.height});
+  } catch(e){ return null; }
+}
 const brlP = v => { const n = num(v); return n===null ? '' : n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}).replace(/\u00a0/g,' '); };
 const semana = d => { const p = String(d||'').split('-'); if(p.length!==3) return ''; return ['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'][new Date(+p[0],+p[1]-1,+p[2]).getDay()]; };
 const nomeArq = s => String(s).replace(/[\\/:*?"<>|]/g,'-').replace(/\s+/g,' ').trim();
-async function novoPDF(titulo, sub, deitado){
+async function novoPDF(titulo, sub, deitado, obraRef){
   await carregarPDF();
   const doc = new window.jspdf.jsPDF({unit:'mm', format:'a4', orientation: deitado?'landscape':'portrait'});
   const W = doc.internal.pageSize.getWidth();
   const logo = await logoPDF();
   if (logo) doc.addImage(logo, 'PNG', 14, 10, 38, 18.3);
+  const lo = await logoObraDados(obraRef);
+  if (lo){ // logo do cliente/parceiro ao lado da logo da ORL
+    doc.setDrawColor(210); doc.setLineWidth(0.3); doc.line(56, 11, 56, 28);
+    const maxW = 40, maxH = 17, r = lo.w/lo.h; let w = maxW, h = w/r; if (h > maxH){ h = maxH; w = h*r; }
+    doc.addImage(lo.data, 'PNG', 60, 10 + (18.3-h)/2, w, h);
+  }
   doc.setFont('helvetica','bold'); doc.setFontSize(14); doc.setTextColor(37,39,42);
   doc.text(titulo, W-14, 17, {align:'right'});
   doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(90);
-  doc.text(doc.splitTextToSize(sub, 120), W-14, 22.5, {align:'right'});
+  doc.text(doc.splitTextToSize(sub, W-118), W-14, 22.5, {align:'right'});
   doc.setDrawColor(181,26,33); doc.setLineWidth(0.8); doc.line(14, 31, W-14, 31);
   doc.setTextColor(37,39,42);
   return doc;
@@ -1578,7 +1625,7 @@ async function pdfFinanceiro(o, de, ate){
   const its = DB.ObraItens.filter(i=>i.obra_id===o.id && i.secao==='financeiro' && noPeriodo(i.data,de,ate))
     .sort((a,b)=>String(a.data).localeCompare(String(b.data)));
   if (!its.length) throw new Error('Nenhum lançamento no período escolhido.');
-  const doc = await novoPDF('Extrato financeiro', `${obraNome(o)}\n${periodoTxt(de,ate)}`);
+  const doc = await novoPDF('Extrato financeiro', `${obraNome(o)}\n${periodoTxt(de,ate)}`, false, o);
   let saldo = 0, rec = 0, desp = 0, aRec = 0, aPag = 0;
   const linhas = its.map(i=>{ const v = num(i.valor)||0, r = i.tipo==='Receita';
     saldo += r ? v : -v; if (r) rec += v; else desp += v;
@@ -1596,7 +1643,7 @@ async function pdfMedicoes(o, de, ate){
   const todas = tudo.filter(i=>!ehAditivo(i));
   const its = todas.filter(i=>noPeriodo(i.data,de,ate));
   if (!its.length && !R.contrato) throw new Error('Nenhuma medição no período escolhido.');
-  const doc = await novoPDF('Extrato de medições', `${obraNome(o)}${o.cliente?`\nContratante: ${o.cliente}`:''}\n${periodoTxt(de,ate)}`, true);
+  const doc = await novoPDF('Extrato de medições', `${obraNome(o)}${o.cliente?`\nContratante: ${o.cliente}`:''}\n${periodoTxt(de,ate)}`, true, o);
   let y = blocoResumo(doc, o.cliente?40:36, [['Valor do contrato', R.contrato?brlP(R.contrato):'não informado', [37,39,42]], ['Medido acumulado', brlP(R.medido)+(R.contrato?` (${dec(R.pct,1)}%)`:''), [181,26,33]],
     ['Recebido', brlP(R.recebido), [30,125,58]], ['A receber', brlP(R.aReceber), [31,95,168]], ['Saldo a medir', R.contrato?brlP(R.saldo):'—', [120,120,120]]]);
   let acum = todas.filter(i=>de && String(i.data)<de).reduce((s,i)=>s+(num(i.valor)||0),0);
@@ -1630,7 +1677,7 @@ async function pdfDiario(o, de, ate, comFotos){
     .sort((a,b)=>String(a.data).localeCompare(String(b.data)) || String(a.criado_em).localeCompare(String(b.criado_em)));
   if (!its.length) throw new Error('Nenhum registro de diário nessa data ou período.');
   const sub = de===ate ? `${obraNome(o)}\n${fmtD(de)} (${semana(de)})` : `${obraNome(o)}\n${periodoTxt(de,ate)} · ${its.length} registro(s)`;
-  const doc = await novoPDF('Diário de obra', sub);
+  const doc = await novoPDF('Diário de obra', sub, false, o);
   let y = 38;
   const precisa = h => { if (y + h > 280) { doc.addPage(); y = 16; } };
   for (let n=0; n<its.length; n++){

@@ -29,7 +29,7 @@ console.log('Recursos obrigatórios no app');
  'gerarChecklist','docsView','formDoc','loteDocs','seedDocs','indicesView','formBal','avaliaEcon','indices','novaLic','novaPorEdital',
  'analisarEdital','openArquivo','diarioBox','enviarPedido','chatBox','enviarChat','exportICS','checarVersao','docStatus',
  'inicioView','setorView','obrasView','obraView','secaoView','formItem','formObra','masterView','mNovo','mToggle','mostrarCodigo','sair','irMod',
- 'mDefinirCodigo','mLeitura','pdfMenu','pdfFinanceiro','pdfMedicoes','pdfDiario','resumoMed','recebidoMed','autoSync','atualizarApp']
+ 'mDefinirCodigo','mLeitura','pdfMenu','pdfFinanceiro','pdfMedicoes','pdfDiario','resumoMed','recebidoMed','autoSync','atualizarApp','logoObraDados']
   .forEach(fn => ok(new RegExp('function ' + fn + '\\s*\\(').test(js), 'função ' + fn));
 
 console.log('Backend');

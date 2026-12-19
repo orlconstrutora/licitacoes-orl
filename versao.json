@@ -1,5 +1,5 @@
 {
-  "versao": "3.2.3",
-  "data": "2026-12-18",
-  "notas": "Cartão da obra mostra contrato, total de aditivos e novo total; código da obra sempre com 3 dígitos."
+  "versao": "3.3.0",
+  "data": "2026-12-19",
+  "notas": "Logomarca do cliente no cadastro da obra, exibida ao lado da logo da ORL nos PDFs da obra."
 }

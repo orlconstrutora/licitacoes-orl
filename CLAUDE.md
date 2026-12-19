@@ -33,7 +33,7 @@ App de gestão da ORL Construtora. A tela inicial mostra os setores (Diretoria, 
 - Tela inicial por setores; Acesso master (usuários, códigos gerados ou definidos pelo master — sempre 6 números —, setores e obras por usuário; master não pode desativar a si mesmo).
 - Obras com as 12 seções, registros com anexos/fotos e totais (Financeiro: receitas, despesas, saldo).
 - Medições: valor do contrato atualizado = valor_contrato da obra + Orçamentos do tipo Aditivo, Cotação ou Composição com status Aprovado + itens de Medições do tipo Aditivo. Aditivos não contam como medido nem recebido. Mostra medido acumulado e %, recebido (valor_recebido ou status Paga), a receber e saldo a medir; o PDF traz a composição do contrato.
-- PDFs: extrato financeiro e extrato de medições (com período), diário de obra de um dia ou período (com fotos). jsPDF carregado sob demanda (cdnjs, reserva jsdelivr).
+- PDFs: extrato financeiro e extrato de medições (com período), diário de obra de um dia ou período (com fotos). Se a obra tiver `logo_arquivo_id` (logomarca do cliente/parceiro, carregada em Editar obra), ela aparece ao lado da logo da ORL no cabeçalho de todos os PDFs da obra. jsPDF carregado sob demanda (cdnjs, reserva jsdelivr).
 - Permissão "só ver" por setor (coluna `leitura` em Usuarios): o backend recusa gravações; o app esconde botões (classe `ed`) e abre formulários sem edição. PDFs e consultas continuam liberados.
 - Sem exportação de backup pelo app (os dados ficam só na planilha).
 - Painel com prazos, documentos vencidos/vencendo, funil e taxa de vitória.
