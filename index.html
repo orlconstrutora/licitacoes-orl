@@ -268,7 +268,7 @@ const CHECK_PADRAO = [
 ];
 
 /* ---------------- versão ---------------- */
-const APP_VERSAO = '3.3.1'; // manter igual em sw.js e versao.json (testes/verificar.js confere)
+const APP_VERSAO = '3.4.0'; // manter igual em sw.js e versao.json (testes/verificar.js confere)
 
 /* ---------------- estado ---------------- */
 const LS = {cfg:'orl_lic_cfg', db:'orl_lic_db'};
@@ -1406,42 +1406,49 @@ function formItem(id){
     $('#itPend').textContent = `${pendentes.length} arquivo(s) para enviar ao salvar: ` + pendentes.map(f=>f.name).join(', ');
   };
 }
+const LOGOS_OBRA = ['logo_arquivo_id','logo_cliente_arquivo_id'];
+function campoLogo(o, c, titulo, ajuda){
+  return `<fieldset class="fs"><legend>${titulo}</legend>
+      <div class="row" style="gap:12px"><div id="prev_${c}" class="logoprev">${o[c]?'<span class="muted">carregando…</span>':'<span class="muted">sem logo</span>'}</div>
+        <div class="sp"><p class="muted" style="margin:0 0 8px;font-size:13px">${ajuda} PNG ou JPG, de preferência com fundo transparente ou branco.</p>
+          <div class="row"><button type="button" class="btn sec sm" onclick="obraLogoEscolher('${c}')">📎 ${o[c]?'Trocar logo':'Carregar logo'}</button>
+          ${o[c]?`<button type="button" class="btn ghost sm" onclick="obraLogoRemover('${c}')">Remover</button>`:''}</div></div></div></fieldset>`;
+}
 function formObra(id){
   const o = id ? obra(id) : {status:'Planejamento', codigo: String(DB.Obras.length+1).padStart(3,'0')};
-  let logoNovo = null, removerLogo = false;
+  const logoNovo = {}, removerLogo = {};
   modal(id?'Editar obra':'Nova obra', `
     <div class="fg">${inp('codigo','Código', o.codigo,'text','001')}${inp('nome','Nome da obra', o.nome,'text','Reforma Comercial')}</div>
     <div class="fg">${inp('cliente','Cliente / contratante', o.cliente)}${inp('responsavel','Responsável técnico', o.responsavel)}</div>
     <div class="fg">${inp('endereco','Endereço', o.endereco)}${inp('cidade_uf','Cidade/UF', o.cidade_uf)}</div>
     <div class="fg">${sel('status','Situação', o.status, ST_OBRA)}${inp('inicio','Início', o.inicio,'date')}${inp('termino_previsto','Término previsto', o.termino_previsto,'date')}
       ${inp('valor_contrato','Valor do contrato (R$)', o.valor_contrato?dec(o.valor_contrato):'')}</div>
-    <fieldset class="fs"><legend>Logomarca do cliente / parceiro</legend>
-      <div class="row" style="gap:12px"><div id="logoPrev" class="logoprev">${o.logo_arquivo_id?'<span class="muted">carregando…</span>':'<span class="muted">sem logo</span>'}</div>
-        <div class="sp"><p class="muted" style="margin:0 0 8px;font-size:13px">Aparece ao lado da logo da ORL nos PDFs desta obra (extratos e diário). Use PNG ou JPG, de preferência com fundo transparente ou branco.</p>
-          <div class="row"><button type="button" class="btn sec sm" onclick="obraLogoEscolher()">📎 ${o.logo_arquivo_id?'Trocar logo':'Carregar logo'}</button>
-          ${o.logo_arquivo_id?`<button type="button" class="btn ghost sm" onclick="obraLogoRemover()">Remover</button>`:''}</div></div></div></fieldset>
+    ${campoLogo(o,'logo_arquivo_id','Segunda marca da ORL','Aparece ao lado da logo da ORL, à esquerda, nos PDFs desta obra (ex.: ORL Acústica).')}
+    ${campoLogo(o,'logo_cliente_arquivo_id','Logomarca do cliente','Aparece no canto direito do cabeçalho dos PDFs desta obra.')}
     ${txt('obs','Observações', o.obs)}`,
   async fd => {
     const n = num(fd.valor_contrato); fd.valor_contrato = n===null?'':String(n); if(id) fd.id = id;
-    if (removerLogo && !logoNovo) fd.logo_arquivo_id = '';
+    LOGOS_OBRA.forEach(c => { if (removerLogo[c] && !logoNovo[c]) fd[c] = ''; });
     const r = await save('Obras', fd);
-    if (logoNovo){
-      try { showBusy('Enviando logomarca…'); const file = await fileToB64(logoNovo);
+    for (const c of LOGOS_OBRA){
+      delete __logoObra[r.id+c];
+      if (!logoNovo[c]) continue;
+      try { showBusy('Enviando logomarca…'); const file = await fileToB64(logoNovo[c]);
         const j = await api('upload', {file, tipo:'Logo', obra_id:r.id, secao:'Logomarca'}); DB.Arquivos.push(j.arquivo);
-        await save('Obras', {id:r.id, logo_arquivo_id:j.arquivo.id}); delete __logoObra[r.id]; }
+        await save('Obras', {id:r.id, [c]:j.arquivo.id}); }
       catch(e){ toast('Logo não enviada: '+e.message, true); }
-      hideBusy();
-    } else if (removerLogo) delete __logoObra[r.id];
+    }
+    hideBusy();
   },
   id ? `<button type="button" class="btn danger sm" onclick="if(confirm('Excluir esta obra? (só é possível se não tiver registros)')){closeModal();del('Obras','${id}')}">Excluir</button>` : '');
-  const prev = $('#logoPrev');
-  if (o.logo_arquivo_id) logoObraDados(o).then(l => { if (prev && l) prev.innerHTML = `<img src="${l.data}" alt="logo">`; else if (prev) prev.innerHTML = '<span class="muted">não carregou</span>'; });
-  window.obraLogoEscolher = async () => {
+  LOGOS_OBRA.forEach(c => { const prev = $('#prev_'+c);
+    if (o[c]) logoObraDados(o, c).then(l => { if (prev) prev.innerHTML = l ? `<img src="${l.data}" alt="logo">` : '<span class="muted">não carregou</span>'; }); });
+  window.obraLogoEscolher = async c => {
     const [f] = await pickFile('image/png,image/jpeg,image/webp'); if (!f) return;
-    logoNovo = f; removerLogo = false; __sujo = true;
-    prev.innerHTML = `<img src="${URL.createObjectURL(f)}" alt="logo">`;
+    logoNovo[c] = f; removerLogo[c] = false; __sujo = true;
+    $('#prev_'+c).innerHTML = `<img src="${URL.createObjectURL(f)}" alt="logo">`;
   };
-  window.obraLogoRemover = () => { logoNovo = null; removerLogo = true; __sujo = true; prev.innerHTML = '<span class="muted">será removida ao salvar</span>'; };
+  window.obraLogoRemover = c => { logoNovo[c] = null; removerLogo[c] = true; __sujo = true; $('#prev_'+c).innerHTML = '<span class="muted">será removida ao salvar</span>'; };
 }
 
 /* ---------- acesso master ---------- */
@@ -1544,16 +1551,17 @@ async function logoPDF(){
 }
 const __logoObra = {};
 /** Baixa a logo da obra (uma vez por sessão) e devolve PNG reduzido + proporção. */
-async function logoObraDados(o){
-  if (!o || !o.logo_arquivo_id) return null;
-  if (__logoObra[o.id] && __logoObra[o.id].arq === o.logo_arquivo_id) return __logoObra[o.id];
+async function logoObraDados(o, campo='logo_arquivo_id'){
+  if (!o || !o[campo]) return null;
+  const k0 = o.id + campo;
+  if (__logoObra[k0] && __logoObra[k0].arq === o[campo]) return __logoObra[k0];
   try {
-    const j = await api('getFile', {arquivo_id:o.logo_arquivo_id});
+    const j = await api('getFile', {arquivo_id:o[campo]});
     const img = await new Promise((ok,er)=>{ const im = new Image(); im.onload=()=>ok(im); im.onerror=er; im.src = `data:${j.mime};base64,${j.b64}`; });
     const k = Math.min(1, 600/Math.max(img.width,img.height));
     const c = document.createElement('canvas'); c.width = Math.max(1,Math.round(img.width*k)); c.height = Math.max(1,Math.round(img.height*k));
     c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-    return (__logoObra[o.id] = {arq:o.logo_arquivo_id, data:c.toDataURL('image/png'), w:c.width, h:c.height});
+    return (__logoObra[k0] = {arq:o[campo], data:c.toDataURL('image/png'), w:c.width, h:c.height});
   } catch(e){ return null; }
 }
 const brlP = v => { const n = num(v); return n===null ? '' : n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}).replace(/\u00a0/g,' '); };
@@ -1573,10 +1581,17 @@ async function novoPDF(titulo, sub, deitado, obraRef){
     const maxW = 32, maxH = LH, r = lo.w/lo.h; let w = maxW, h = w/r; if (h > maxH){ h = maxH; w = h*r; }
     doc.addImage(lo.data, 'PNG', 14 + LW + 8, LY + (LH-h)/2, w, h);
   }
+  // logo do cliente no canto direito; o título fica à esquerda dela
+  const lc = await logoObraDados(obraRef, 'logo_cliente_arquivo_id');
+  let xr = W - 14;
+  if (lc){ const mW = 34, mH = 15, r = lc.w/lc.h; let w = mW, h = w/r; if (h > mH){ h = mH; w = h*r; }
+    doc.addImage(lc.data, 'PNG', W - 14 - w, 12 + (15-h)/2, w, h);
+    doc.setDrawColor(210); doc.setLineWidth(0.3); doc.line(W - 14 - w - 4, 12.5, W - 14 - w - 4, 26);
+    xr = W - 14 - w - 8; }
   doc.setFont('helvetica','bold'); doc.setFontSize(14); doc.setTextColor(37,39,42);
-  doc.text(titulo, W-14, 17, {align:'right'});
+  doc.text(titulo, xr, 17, {align:'right'});
   doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(90);
-  doc.text(doc.splitTextToSize(sub, W-118), W-14, 22.5, {align:'right'});
+  doc.text(doc.splitTextToSize(sub, Math.max(50, xr - 104)), xr, 22.5, {align:'right'});
   doc.setDrawColor(181,26,33); doc.setLineWidth(0.8); doc.line(14, 31, W-14, 31);
   doc.setTextColor(37,39,42);
   return doc;

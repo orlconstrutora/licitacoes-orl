@@ -66,7 +66,7 @@ const SCHEMA = {
   // Acesso: cada pessoa tem um código; modulos = lista separada por vírgula; obras = ids separados por vírgula ou *
   Usuarios: ['id', 'nome', 'codigo', 'ativo', 'master', 'modulos', 'leitura', 'obras', 'ultimo_acesso', 'criado_em', 'atualizado_em'],
   Obras: ['id', 'codigo', 'nome', 'cliente', 'endereco', 'cidade_uf', 'status', 'inicio', 'termino_previsto',
-    'valor_contrato', 'responsavel', 'logo_arquivo_id', 'obs', 'criado_em', 'atualizado_em'],
+    'valor_contrato', 'responsavel', 'logo_arquivo_id', 'logo_cliente_arquivo_id', 'obs', 'criado_em', 'atualizado_em'],
   ObraItens: ['id', 'obra_id', 'secao', 'titulo', 'data', 'tipo', 'valor', 'quantidade', 'unidade', 'status',
     'responsavel', 'descricao', 'valor_recebido', 'data_recebimento', 'criado_por', 'criado_em', 'atualizado_em'],
   Historico: ['id', 'licitacao_id', 'data', 'evento', 'atualizado_em'],
@@ -82,7 +82,7 @@ const TABELA_MODULO = {
 };
 
 /* Versão do backend (acompanha versao.json) */
-const VERSAO_BACKEND = '3.3.0';
+const VERSAO_BACKEND = '3.4.0';
 
 const CATS = ['Jurídica', 'Fiscal, social e trabalhista', 'Técnica', 'Econômico-financeira', 'Declarações', 'Outros'];
 

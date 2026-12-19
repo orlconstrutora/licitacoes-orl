@@ -1,6 +1,6 @@
 // Gestão ORL — service worker
 // VERSÃO: manter igual a APP_VERSAO (index.html) e versao.json
-const VERSAO = '3.3.1';
+const VERSAO = '3.4.0';
 const CACHE = 'orl-lic-' + VERSAO;
 const ASSETS = ['./', './index.html', './manifest.json', './logo.png', './favicon.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
