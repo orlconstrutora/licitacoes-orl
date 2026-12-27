@@ -61,7 +61,7 @@ const SCHEMA = {
   ],
   Arquivos: [
     'id', 'licitacao_id', 'documento_id', 'balanco_id', 'obra_id', 'obra_item_id', 'tipo', 'nome', 'mime',
-    'drive_id', 'url', 'tamanho', 'enviado_em', 'atualizado_em'
+    'drive_id', 'url', 'tamanho', 'lat', 'lng', 'foto_em', 'enviado_em', 'atualizado_em'
   ],
   // Acesso: cada pessoa tem um código; modulos = lista separada por vírgula; obras = ids separados por vírgula ou *
   Usuarios: ['id', 'nome', 'codigo', 'ativo', 'master', 'modulos', 'leitura', 'obras', 'ultimo_acesso', 'criado_em', 'atualizado_em'],
@@ -82,7 +82,7 @@ const TABELA_MODULO = {
 };
 
 /* Versão do backend (acompanha versao.json) */
-const VERSAO_BACKEND = '3.4.0';
+const VERSAO_BACKEND = '3.5.0';
 
 const CATS = ['Jurídica', 'Fiscal, social e trabalhista', 'Técnica', 'Econômico-financeira', 'Declarações', 'Outros'];
 
@@ -453,9 +453,15 @@ function salvarArquivo_(f, meta) {
     licitacao_id: meta.licitacao_id || '', documento_id: meta.documento_id || '', balanco_id: meta.balanco_id || '',
     obra_id: meta.obra_id || '', obra_item_id: meta.obra_item_id || '',
     tipo: meta.tipo || 'Outro', nome: f.name, mime: f.mime, drive_id: file.getId(), url: file.getUrl(),
-    tamanho: String(bytes.length), enviado_em: new Date().toISOString()
+    tamanho: String(bytes.length), enviado_em: new Date().toISOString(),
+    lat: coord_(meta.lat, 90), lng: coord_(meta.lng, 180), foto_em: String(meta.foto_em || '').slice(0, 30)
   };
   return locked_(() => save_('Arquivos', row));
+}
+
+function coord_(v, max) {
+  const n = Number(v);
+  return (v === '' || v == null || isNaN(n) || Math.abs(n) > max) ? '' : n.toFixed(6);
 }
 
 function upload_(u, b) {

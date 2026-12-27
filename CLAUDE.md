@@ -64,3 +64,4 @@ Colunas na ordem A–I: `id | data | licitacao_id | autor | tipo | texto | ref_i
 - Texto do Claude sem pedido (relatório, alerta): `tipo = Relatório semanal` ou `Alerta`, `ref_id` vazio.
 - Um pedido está pendente enquanto não existir linha do Claude com `ref_id` igual ao id dele.
 - Limite de célula: 49.000 caracteres. Para textos maiores, divida em mais de uma linha com o mesmo `ref_id`.
+- Fotos do Diário de obra: botões "📷 Tirar foto" (input com capture=environment, sem multiple — com multiple o Android esconde a câmera) e "🖼️ Galeria / arquivos". Cada foto ganha coordenadas (GPS do EXIF; se não houver e a foto for recente, localização do aparelho), carimbo de data/hora/coordenadas/obra na imagem e colunas `lat`, `lng`, `foto_em` em Arquivos; o PDF do diário mostra a legenda com coordenadas (link para o mapa).

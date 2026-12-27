@@ -30,7 +30,7 @@ window.fetch=async(u,o)=>{const b=JSON.parse(o.body);let r={ok:true};await new P
  else if(A==='saveMany') b.rows.forEach(x=>sv(b.table,x));
  else if(A==='delete') __db[b.table]=__db[b.table].filter(x=>x.id!==b.id);
  else if(A==='deleteWhere') __db[b.table]=__db[b.table].filter(x=>String(x[b.field])!==String(b.value));
- else if(A==='upload') r={ok:true,arquivo:arq(b.file,{tipo:b.tipo,licitacao_id:b.licitacao_id||'',obra_id:b.obra_id||'',obra_item_id:b.obra_item_id||''})};
+ else if(A==='upload') r={ok:true,arquivo:arq(b.file,{tipo:b.tipo,licitacao_id:b.licitacao_id||'',obra_id:b.obra_id||'',obra_item_id:b.obra_item_id||'',lat:b.lat||'',lng:b.lng||'',foto_em:b.foto_em||''})};
  else if(A==='deleteFile') __db.Arquivos=__db.Arquivos.filter(x=>x.id!==b.arquivo_id);
  else if(A==='getFile'){ const a=__db.Arquivos.find(x=>x.id===b.arquivo_id)||{}; r=/^image/.test(a.mime||'')?{ok:true,nome:a.nome,mime:'image/png',b64:'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAIAAABxZ0isAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANBwEBmPF0LwAAAABJRU5ErkJggg=='}:{ok:true,nome:'x.pdf',mime:'application/pdf',b64:btoa('%PDF-1.4')}; }
  else if(A==='lerDocumento'){const a=arq(b.file,{tipo:'Documento'});const cndt=b.file.name.includes('cndt');
@@ -50,6 +50,10 @@ def main():
     for n in ('edital.pdf', 'cnd.pdf', 'cndt.pdf'):
         (tmp / n).write_bytes(b'%PDF-1.4\n%teste\n')
     import base64
+    from PIL import Image as _Im
+    _ex = _Im.Exif(); _gps = {1:'S', 2:(23.0, 18.0, 15.0), 3:'W', 4:(51.0, 9.0, 36.0)}
+    _ex[0x8825] = _gps
+    _Im.new('RGB', (640, 480), (120, 140, 160)).save(tmp / 'gps.jpg', 'JPEG', exif=_ex.tobytes())
     (tmp / 'foto.png').write_bytes(base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAIAAABxZ0isAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANBwEBmPF0LwAAAABJRU5ErkJggg=='))
     erros, falhas = [], []
     def check(c, msg):
@@ -122,9 +126,18 @@ def main():
         pg.click('#modal .hd .x'); pg.wait_for_timeout(100)
         avisos = pg.evaluate("__avisos"); pg.evaluate("window.confirm = window.__conf; 0")
         check(avisos and 'sem salvar' in avisos[0] and pg.locator('#mf').count() == 1, 'X com texto não salvo pede confirmação')
-        with pg.expect_file_chooser() as fc: pg.click('#mf .drop')
+        with pg.expect_file_chooser() as fc: pg.click('#mf .drop:has-text("Tirar foto")')
+        check(fc.value.element.get_attribute('capture') == 'environment' and not fc.value.is_multiple(), 'Tirar foto abre a câmera direto')
         fc.value.set_files(str(tmp / 'foto.png'))
-        pg.click('#mf button[type=submit]'); pg.wait_for_timeout(800)
+        pg.wait_for_function("document.querySelector('#itPend').textContent.includes('1 arquivo')", timeout=20000)
+        with pg.expect_file_chooser() as fc: pg.click('#mf .drop:has-text("Galeria")')
+        check(fc.value.is_multiple(), 'Galeria aceita várias fotos')
+        fc.value.set_files(str(tmp / 'gps.jpg'))
+        pg.wait_for_function("document.querySelector('#itPend').textContent.includes('2 arquivo')", timeout=20000)
+        check('1 de 2 foto(s) com coordenadas' in pg.text_content('#itPend'), 'coordenadas lidas do GPS da foto')
+        pg.click('#mf button[type=submit]'); pg.wait_for_timeout(1200)
+        g = [a for a in pg.evaluate('__db.Arquivos') if a.get('lat')]
+        check(len(g) == 1 and g[0]['lat'] == '-23.304167' and g[0]['lng'] == '-51.160000', 'coordenadas salvas junto com a foto')
         it = pg.evaluate('__db.ObraItens[0]')
         check(it['titulo'] == 'Concretagem da laje' and it['secao'] == 'diario' and it['obra_id'] == 'o1', 'registro salvo na seção certa')
         check(any(a.get('obra_item_id') == it['id'] for a in pg.evaluate('__db.Arquivos')), 'foto anexada ao registro')
